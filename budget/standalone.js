@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "79";
+var VERSION = "80";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "budget";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1637,6 +1637,8 @@ msPush();
   var S = window.__shell; if (!S) return;
   try { document.title = "دفتر البنزين"; } catch(e){}
   var cur = "home", logF = "all", statP = 6;
+  /* بداية التسجيل: معيار كل الإحصائيات والرسوم */
+  var STAT_START = "2026-11-01";
   function $(id){ return document.getElementById(id); }
   function esc(x){ return String(x).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function n0(x){ return Number(x).toLocaleString("en-US", {maximumFractionDigits:0}); }
@@ -1666,14 +1668,18 @@ msPush();
     var cars = docs("cars/"), ids = cars.map(function(c){ return c.id; }).sort(), cid = lsGet("fuel-cur-car"); if (ids.indexOf(cid) < 0) cid = ids[0] || null;
     var car = cid ? store["cars/" + cid] : null, M = {car:car, cid:cid, many:ids.length > 1, name:car ? ([car.make, car.model].filter(Boolean).join(" ") || "السيارة") : ""};
     var mine = function(x){ return !cid || x.carId === cid; };
-    M.fills = docs("fills/").filter(mine).sort(function(a, b){ return String(a.ts) < String(b.ts) ? -1 : 1; });
-    M.svcs = docs("services/").filter(mine).sort(function(a, b){ return String(a.ts) < String(b.ts) ? -1 : 1; });
+    /* كل السجلات تبقى للسجل ومواعيد الصيانة؛ أما الإحصائيات والرسوم فتبدأ من تاريخ بداية التسجيل ولا يدخلها ما قبله */
+    M.allFills = docs("fills/").filter(mine).sort(function(a, b){ return String(a.ts) < String(b.ts) ? -1 : 1; });
+    M.allSvcs = docs("services/").filter(mine).sort(function(a, b){ return String(a.ts) < String(b.ts) ? -1 : 1; });
+    var fromS = function(x){ return String(x.ts).slice(0,10) >= STAT_START; };
+    M.fills = M.allFills.filter(fromS); M.svcs = M.allSvcs.filter(fromS);
+    M.allFills.forEach(function(f){ var p = num(f.price), a = num(f.amount); f.L = p > 0 && a > 0 ? a / p : null; });
     M.fills.forEach(function(f){ var p = num(f.price), a = num(f.amount); f.L = p > 0 && a > 0 ? a / p : null; });
     /* قراءات العداد: من التعبئات والصيانة وسجل العداد، قراءة واحدة لكل يوم وبترتيب تصاعدي */
     var raw = [];
     M.fills.concat(M.svcs).forEach(function(x){ if (num(x.odo) != null) raw.push({d:String(x.ts).slice(0,10), o:Number(x.odo)}); });
     if (car){ (car.odoLog || []).forEach(function(q){ if (num(q.o) != null) raw.push({d:String(q.t).slice(0,10), o:Number(q.o)}); }); if (num(car.odoNow) != null && car.odoAt) raw.push({d:String(car.odoAt).slice(0,10), o:Number(car.odoNow)}); }
-    var byDay = {}; raw.forEach(function(q){ if (/^\d{4}-\d\d-\d\d$/.test(q.d) && (byDay[q.d] == null || q.o > byDay[q.d])) byDay[q.d] = q.o; });
+    var byDay = {}; raw.forEach(function(q){ if (/^\d{4}-\d\d-\d\d$/.test(q.d) && q.d >= STAT_START && (byDay[q.d] == null || q.o > byDay[q.d])) byDay[q.d] = q.o; });
     var pts = []; Object.keys(byDay).sort().forEach(function(d){ if (!pts.length || byDay[d] >= pts[pts.length - 1].o) pts.push({d:d, o:byDay[d], t:new Date(d + "T12:00").getTime()}); });
     M.pts = pts; M.top = pts.length ? pts[pts.length - 1].o : null; M.topDay = pts.length ? pts[pts.length - 1].d : null;
     M.odoAt = function(t){ if (!pts.length) return null; if (t <= pts[0].t) return pts[0].o; for (var i = 1; i < pts.length; i++){ if (t <= pts[i].t){ var A = pts[i - 1], B = pts[i]; return A.o + (B.o - A.o) * (t - A.t) / (B.t - A.t); } } return pts[pts.length - 1].o; };
@@ -1723,7 +1729,7 @@ msPush();
     var list = DEF.map(function(d){ var c = cfg[d[0]] || {}; return {id:d[0], name:c.name || d[1], km:c.km != null ? Number(c.km) : d[2], months:c.months != null ? Number(c.months) : d[3], hidden:!!c.hidden}; });
     Object.keys(cfg).forEach(function(id){ if (!DEF.some(function(d){ return d[0] === id; })) list.push({id:id, name:cfg[id].name || "بند", km:Number(cfg[id].km) || 0, months:Number(cfg[id].months) || 0, hidden:!!cfg[id].hidden}); });
     M.items = list.filter(function(it){ return !it.hidden; }).map(function(it){
-      var last = null; M.svcs.forEach(function(s){ if (s.itemId === it.id) last = s; });
+      var last = null; M.allSvcs.forEach(function(s){ if (s.itemId === it.id) last = s; });
       var o = {id:it.id, name:it.name, km:it.km, months:it.months, last:last, remKm:null, remDays:null, dueDate:null, estDate:null, pct:null, st:"none"};
       if (!last) return o;
       if (it.km > 0 && num(last.odo) != null && M.top != null) o.remKm = Number(last.odo) + it.km - M.top;
@@ -1855,8 +1861,8 @@ msPush();
   }
   function logRows(M){
     var ivBy = {}; M.iv.forEach(function(x){ ivBy[x.id] = x; });
-    var rows = M.fills.map(function(f){ var iv = ivBy[f.id]; return {k:"f", id:f.id, d:String(f.ts).slice(0,10), ts:String(f.ts), a:num(f.amount) || 0, t:"تعبئة" + (f.L ? " · " + n1(f.L) + " لتراً" : ""), s:[iv ? n0(iv.dist) + " كم" : "", iv && iv.kml ? n1(iv.kml) + " كم/لتر" : ""].filter(Boolean).join(" · "), f:f, iv:iv}; })
-      .concat(M.svcs.map(function(s){ var it = M.items.filter(function(o){ return o.id === s.itemId; })[0]; return {k:"s", id:s.id, d:String(s.ts).slice(0,10), ts:String(s.ts), a:num(s.cost) || 0, t:it ? it.name : (s.note || "صيانة"), s:num(s.odo) != null ? "عند " + n0(s.odo) + " كم" : "", v:s}; }));
+    var rows = M.allFills.map(function(f){ var iv = ivBy[f.id]; return {k:"f", id:f.id, d:String(f.ts).slice(0,10), ts:String(f.ts), a:num(f.amount) || 0, t:"تعبئة" + (f.L ? " · " + n1(f.L) + " لتراً" : ""), s:[iv ? n0(iv.dist) + " كم" : "", iv && iv.kml ? n1(iv.kml) + " كم/لتر" : ""].filter(Boolean).join(" · "), f:f, iv:iv}; })
+      .concat(M.allSvcs.map(function(s){ var it = M.items.filter(function(o){ return o.id === s.itemId; })[0]; return {k:"s", id:s.id, d:String(s.ts).slice(0,10), ts:String(s.ts), a:num(s.cost) || 0, t:it ? it.name : (s.note || "صيانة"), s:num(s.odo) != null ? "عند " + n0(s.odo) + " كم" : "", v:s}; }));
     return rows.sort(function(x, y){ return x.ts < y.ts ? 1 : -1; });
   }
   function rLog(M){
@@ -1875,17 +1881,17 @@ msPush();
     var known = list.filter(function(o){ return o.last; }), unk = list.filter(function(o){ return !o.last; });
     if (known.length) h += '<div class="card"><div>' + known.map(function(o){ var c = ST[o.st]; return '<div class="mi"><div class="rw"><span class="tx"><b>' + esc(o.name) + '</b><small>' + esc(mntSub(o)) + '</small>' + odoLine(o, M) + '</span><span class="chip ' + c[1] + '">' + c[0] + '</span></div><div class="pb ' + (o.st === "ok" ? "g" : "w") + '"><i data-w="' + o.pct + '"></i></div></div>'; }).join("") + '</div></div>';
     else h += '<div class="card"><p class="sub">لم تُسجَّل أي صيانة بعد. سجّل آخر تغيير زيت مثلاً ليبدأ حساب الموعد القادم.</p></div>';
-    var y = todayS().slice(0,4), yc = 0; M.svcs.forEach(function(s){ if (String(s.ts).slice(0,4) === y) yc += num(s.cost) || 0; });
-    var first = M.pts.length ? M.pts[0] : null, yKm = first ? Math.max(0, M.top - M.odoAt(Math.max(first.t, new Date(Number(y), 0, 1, 12).getTime()))) : 0;
-    h += '<div class="g2">' + stat("صيانة هذا العام", n0(yc), "ريال") + stat("نصيب الكيلومتر", yKm > 0 && yc > 0 ? n2(yc / yKm) : "—", "ريال/كم") + '</div>';
+    var y = todayS().slice(0,4), yc = 0; M.svcs.forEach(function(s){ yc += num(s.cost) || 0; });
+    var first = M.pts.length ? M.pts[0] : null, yKm = first ? Math.max(0, M.top - first.o) : 0;
+    h += '<div class="g2">' + stat("الصيانة منذ " + dShort(STAT_START), n0(yc), "ريال") + stat("نصيب الكيلومتر", yKm > 0 && yc > 0 ? n2(yc / yKm) : "—", "ريال/كم") + '</div>';
     if (unk.length) h += '<p class="note">بنود بلا سجل: ' + esc(unk.map(function(o){ return o.name; }).join("، ")) + '</p>';
     return h + '<button type="button" class="btn" data-open="mnt">تسجيل صيانة أو تعديل البنود والمواعيد</button>';
   }
   function rStat(M){
-    var h = '<div><h1>الإحصائيات</h1><p class="sub">' + (statP === 0 ? "كل السجلات" : statP === 12 ? "آخر 12 شهراً" : "آخر 6 أشهر") + '</p></div><div class="tabs">' + [[6,"6 أشهر"],[12,"السنة"],[0,"الكل"]].map(function(t){ return '<button type="button" data-sp="' + t[0] + '" aria-pressed="' + (statP === t[0]) + '">' + t[1] + '</button>'; }).join("") + '</div>';
-    var ym = todayS().slice(0,7), ms = []; for (var i = 5; i >= 0; i--) ms.push(prevYm(ym, i));
+    var h = '<div><h1>الإحصائيات</h1><p class="sub">' + (statP === 0 ? "كل السجلات" : statP === 12 ? "آخر 12 شهراً" : "آخر 6 أشهر") + " · تبدأ من " + esc(dShort(STAT_START)) + '</p></div><div class="tabs">' + [[6,"6 أشهر"],[12,"السنة"],[0,"الكل"]].map(function(t){ return '<button type="button" data-sp="' + t[0] + '" aria-pressed="' + (statP === t[0]) + '">' + t[1] + '</button>'; }).join("") + '</div>';
+    var ym = todayS().slice(0,7), ms = []; for (var i = 5; i >= 0; i--){ var pm = prevYm(ym, i); if (pm >= STAT_START.slice(0,7)) ms.push(pm); }
     var vals = ms.map(function(m){ return M.month(m).total; }), mx = Math.max.apply(null, vals);
-    h += '<div class="card"><div class="rw"><b>المصروف الشهري</b><span class="mu">بنزين وصيانة · ريال</span></div>' + (mx > 0 ? '<div class="bars">' + ms.map(function(m, i){ return '<div' + (i === 5 ? ' class="on"' : '') + '><span>' + (vals[i] ? n0(vals[i]) : "") + '</span><i data-h="' + Math.round(vals[i] / mx * 84) + '"></i><span>' + esc(mShort(m)) + '</span></div>'; }).join("") + '</div>' : '<p class="sub">لا مصروفات مسجّلة في هذه الأشهر.</p>') + '</div>';
+    h += '<div class="card"><div class="rw"><b>المصروف الشهري</b><span class="mu">بنزين وصيانة · ريال</span></div>' + (mx > 0 ? '<div class="bars">' + ms.map(function(m, i){ return '<div' + (i === ms.length - 1 ? ' class="on"' : '') + '><span>' + (vals[i] ? n0(vals[i]) : "") + '</span><i data-h="' + Math.round(vals[i] / mx * 84) + '"></i><span>' + esc(mShort(m)) + '</span></div>'; }).join("") + '</div>' : '<p class="sub">لا مصروفات مسجّلة في هذه الأشهر.</p>') + '</div>';
     var iv = M.iv.filter(function(x){ return x.kml > 0; }).slice(-8);
     h += '<div class="card"><div class="rw"><b>الاستهلاك</b><span class="mu">كم/لتر' + (M.kmlAll && iv.length > 1 ? ' · المنقّط معدلك ' + n1(M.kmlAll) : '') + '</span></div>';
     if (iv.length > 1){ var lo = Math.min.apply(null, iv.map(function(x){ return x.kml; })), hi = Math.max.apply(null, iv.map(function(x){ return x.kml; })), pd = Math.max(0.3, (hi - lo) * 0.25); lo -= pd; hi += pd;
