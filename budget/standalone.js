@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "81";
+var VERSION = "82";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "budget";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1856,7 +1856,7 @@ msPush();
     h += stat("التكلفة اليومية للبنزين", R && R.perDay != null ? n1(R.perDay) : "—", "ريال/يوم", R && R.perDay != null ? "كامل مصروفات السيارة: " + n1(R.allDay) + " ريال/يوم" : "تظهر بعد تسجيل قراءتين للعداد ومعرفة الاستهلاك");
     var nxt = M.items.filter(function(o){ return o.last && o.st !== "none"; }).sort(function(x, y){ return (x.estDays == null ? 1e9 : x.estDays) - (y.estDays == null ? 1e9 : y.estDays); })[0];
     if (nxt){ var w = nxt.st !== "ok"; h += '<button type="button" class="card" data-go="mnt"><div class="rw"><span class="sq' + (w ? " w" : "") + '">' + ico(I.tool, 20) + '</span><span class="tx"><b>' + esc(nxt.name) + '</b><small>' + esc(mntSub(nxt).split(" · ").slice(0, 2).join(" · ")) + '</small>' + odoLine(nxt, M) + '</span>' + ico(I.chev, 18) + '</div><div class="pb' + (w ? " w" : " g") + '"><i data-w="' + nxt.pct + '"></i></div></button>'; }
-    if (badgeOk() && badgePerm() === "default") tail += '<button type="button" class="btn" data-badge="1">إظهار الكيلومترات الباقية على أيقونة التطبيق</button>';
+    if (badgeOk() && badgePerm() === "default") tail += '<button type="button" class="btn" data-badge="1">إظهار الرقم على أيقونة التطبيق عند أقل من 70 كم</button>';
     if (lsGet("masroof-v1")) tail += '<button type="button" class="btn" data-exp="1">مصروف البيت: بياناتك محفوظة · فتح</button>';
     /* ملاحظة آخر تعبئة صارت داخل بطاقة التعبئة القادمة */
     return h + tail;
@@ -1913,14 +1913,14 @@ msPush();
   }
   /* رقم على أيقونة التطبيق: الكيلومترات الباقية عندما تنزل عن 50 كم، ويُزال فوق ذلك.
      الآيفون يشترط السماح بالإشعارات ليُظهر الرقم، ويُحدَّث الرقم عند فتح التطبيق أو التسجيل فيه. */
-  var BADGE_AT = 50;
+  var BADGE_AT = 70;
   function badgeOk(){ return typeof navigator.setAppBadge === "function"; }
   function badgePerm(){ try { return typeof Notification !== "undefined" ? Notification.permission : "none"; } catch(e){ return "none"; } }
   function badge(M){
     if (!badgeOk()) return;
     try {
       var nx = M.next;
-      if (nx && nx.range) navigator.setAppBadge(Math.max(1, Math.round(nx.rem))).catch(function(){});
+      if (nx && nx.range && nx.rem < BADGE_AT) navigator.setAppBadge(Math.max(1, Math.round(nx.rem))).catch(function(){});
       else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){});
     } catch(e){}
   }
