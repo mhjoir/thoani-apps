@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "80";
+var VERSION = "81";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "fuel";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1757,6 +1757,8 @@ msPush();
     "#v3 button.card{cursor:pointer}" +
     "#v3 .rw{display:flex;justify-content:space-between;align-items:center;gap:10px}#v3 .mu{color:var(--m);font-size:14px}#v3 .mu b{color:var(--i)}" +
     "#v3 .big{display:flex;align-items:baseline;gap:8px}#v3 .big b{font-size:50px;font-weight:700;line-height:1.05;color:var(--a);font-variant-numeric:tabular-nums}#v3 .big span{font-size:18px;color:var(--m)}#v3 .big .dt{margin-inline-start:auto;font-size:16px;font-weight:700;color:var(--i)}#v3 .big.w b{color:var(--w)}" +
+    "#v3 .big.lv-g b{color:#1E8E4E}#v3 .big.lv-y b{color:#C99700}#v3 .big.lv-r b{color:#D0312D}#v3 .pb.lv-g i{background:#1E8E4E}#v3 .pb.lv-y i{background:#E0B000}#v3 .pb.lv-r i{background:#D0312D}" +
+    "@media (prefers-color-scheme:dark){#v3 .big.lv-g b{color:#5FD08A}#v3 .big.lv-y b{color:#F2C94C}#v3 .big.lv-r b{color:#FF6B66}}" +
     "#v3 .pb{height:10px;border-radius:5px;background:var(--l);overflow:hidden}#v3 .pb i{display:block;height:100%;width:0;background:var(--a);border-radius:5px}#v3 .pb.w i{background:var(--w)}#v3 .pb.g i{background:var(--g)}" +
     "#v3 .chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--ab);color:var(--a);font-size:12.5px;font-weight:600;white-space:nowrap}#v3 .chip.w{background:var(--wb);color:var(--w)}#v3 .chip.g{background:var(--gb);color:var(--g)}#v3 .chip.n{background:var(--l);color:var(--m)}" +
     "#v3 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}#v3 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}" +
@@ -1835,10 +1837,10 @@ msPush();
     var nx = M.next, lastNote = M.lastF ? '<div class="ln">آخر تعبئة: ' + esc(dShort(M.lastF.ts)) + ' · ' + n0(M.lastF.amount) + ' ريال' + (M.lastF.L ? ' · ' + n1(M.lastF.L) + ' لتراً' : '') + '</div>' : '';
     if (nx && nx.range){
       /* الأساس هو الكيلومترات الباقية؛ الوقت المتوقع ملاحظة صغيرة تحتها */
-      var low = nx.pct <= 15, when = nx.over ? "" : nx.days == null ? "" : "الوقت المتوقع: " + (nx.days === 0 ? "خلال اليوم" : "بعد نحو " + days(nx.days) + " · " + dLong(nx.date));
+      var lv = nx.rem < 50 ? "r" : nx.rem < 150 ? "y" : "g", low = false, when = nx.over ? "" : nx.days == null ? "" : "الوقت المتوقع: " + (nx.days === 0 ? "خلال اليوم" : "بعد نحو " + days(nx.days) + " · " + dLong(nx.date));
       h += '<button type="button" class="card" data-det="next"><div class="rw"><span class="mu">الباقي حتى التعبئة القادمة</span><span class="chip' + (nx.over ? " w" : "") + '">' + (nx.over ? "من الاحتياطي" : "تقديري") + '</span></div>' +
-        '<div class="big' + (low ? " w" : "") + '"><b>' + n0(nx.rem) + '</b><span>كم</span></div>' +
-        '<div class="pb' + (low ? " w" : "") + '"><i data-w="' + nx.pct + '"></i></div>' +
+        '<div class="big lv-' + lv + '"><b>' + n0(nx.rem) + '</b><span>كم</span></div>' +
+        '<div class="pb lv-' + lv + '"><i data-w="' + nx.pct + '"></i></div>' +
         (nx.over ? '<div class="rw mu"><span>تجاوزت التقدير بـ <b>' + n0(nx.extra) + '</b> كم؛ الباقي من احتياطي الخزان</span></div>' : '<div class="rw mu"><span>في الخزان نحو <b>' + n0(nx.pct) + '%</b></span><span>مشيت <b>' + n0(nx.since) + '</b> من <b>' + n0(nx.range) + '</b> كم</span></div>') +
         (when ? '<div class="sm">' + esc(when) + '</div>' : '') +
         (nx.stale ? '<div class="sm">آخر قراءة للعداد ' + esc(dShort(nx.anchor)) + '؛ سجّل العداد ليتحدّث التقدير</div>' : '') + lastNote + '</button>';
@@ -1854,7 +1856,7 @@ msPush();
     h += stat("التكلفة اليومية للبنزين", R && R.perDay != null ? n1(R.perDay) : "—", "ريال/يوم", R && R.perDay != null ? "كامل مصروفات السيارة: " + n1(R.allDay) + " ريال/يوم" : "تظهر بعد تسجيل قراءتين للعداد ومعرفة الاستهلاك");
     var nxt = M.items.filter(function(o){ return o.last && o.st !== "none"; }).sort(function(x, y){ return (x.estDays == null ? 1e9 : x.estDays) - (y.estDays == null ? 1e9 : y.estDays); })[0];
     if (nxt){ var w = nxt.st !== "ok"; h += '<button type="button" class="card" data-go="mnt"><div class="rw"><span class="sq' + (w ? " w" : "") + '">' + ico(I.tool, 20) + '</span><span class="tx"><b>' + esc(nxt.name) + '</b><small>' + esc(mntSub(nxt).split(" · ").slice(0, 2).join(" · ")) + '</small>' + odoLine(nxt, M) + '</span>' + ico(I.chev, 18) + '</div><div class="pb' + (w ? " w" : " g") + '"><i data-w="' + nxt.pct + '"></i></div></button>'; }
-    if (badgeOk() && badgePerm() === "default") tail += '<button type="button" class="btn" data-badge="1">تفعيل الرقم على أيقونة التطبيق عند أقل من 50 كم</button>';
+    if (badgeOk() && badgePerm() === "default") tail += '<button type="button" class="btn" data-badge="1">إظهار الكيلومترات الباقية على أيقونة التطبيق</button>';
     if (lsGet("masroof-v1")) tail += '<button type="button" class="btn" data-exp="1">مصروف البيت: بياناتك محفوظة · فتح</button>';
     /* ملاحظة آخر تعبئة صارت داخل بطاقة التعبئة القادمة */
     return h + tail;
@@ -1918,7 +1920,7 @@ msPush();
     if (!badgeOk()) return;
     try {
       var nx = M.next;
-      if (nx && nx.range && nx.rem < BADGE_AT) navigator.setAppBadge(Math.max(1, Math.round(nx.rem))).catch(function(){});
+      if (nx && nx.range) navigator.setAppBadge(Math.max(1, Math.round(nx.rem))).catch(function(){});
       else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){});
     } catch(e){}
   }
