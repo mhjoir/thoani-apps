@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>من سيربح المليون؟ — ثواني</title>
+<title>لعبة من سيربح المليون</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:#fff;
@@ -54,12 +54,12 @@ background:linear-gradient(#17269a,#080f4b);border:2px solid #8ea0ff;clip-path:p
 </head>
 <body>
 <div class="wrap">
-  <h1>من سيربح المليون؟</h1>
+  <h1>لعبة من سيربح المليون</h1>
   <div class="sub">ثواني · ١٥ سؤالًا متدرجة الصعوبة</div>
 
   <div id="s-start" class="screen on intro">
     <div class="logo">؟</div>
-    <p>أجب عن ١٥ سؤالًا من السهل إلى الصعب لتصل إلى المليون ريال.<br>معك ثلاث وسائل مساعدة: حذف إجابتين، رأي الجمهور، واتصال بصديق.<br>محطتان آمنتان عند السؤال الخامس والعاشر، ويمكنك الانسحاب بما ربحته في أي وقت.</p>
+    <p>أجب عن ١٥ سؤالًا من السهل إلى الصعب لتصل إلى المليون نقطة.<br>معك ثلاث وسائل مساعدة: حذف إجابتين، رأي الجمهور، واتصال بصديق.<br>محطتان آمنتان عند السؤال الخامس والعاشر، ويمكنك الانسحاب بما ربحته في أي وقت.</p>
     <button class="btn gold" onclick="startGame()">ابدأ اللعب</button>
   </div>
 
@@ -87,7 +87,7 @@ background:linear-gradient(#17269a,#080f4b);border:2px solid #8ea0ff;clip-path:p
     <p id="endMsg" style="color:#cdd6ff"></p>
     <button class="btn gold" onclick="startGame()">العب مرة أخرى</button>
   </div>
-  <div class="foot">لعبة ترفيهية مستوحاة من برنامج المسابقات الشهير · thoani.com</div>
+  <div class="foot" style="line-height:1.9;font-size:12px;color:#8ea0f0">تنويه: هذه اللعبة لغرض الفهم والتعليم والتشجيع فقط، والنقاط افتراضية ولا تمثل أي جوائز أو مبالغ حقيقية.<br>thoani.com</div>
 </div>
 
 <div class="modal" id="modal"><div class="card"><div id="mbody"></div><button class="btn gold" onclick="closeModal()">حسنًا</button></div></div>
@@ -268,7 +268,7 @@ function render(){
   const q=Q[cur];
   ord=shuffle([0,1,2,3]); // ord[i]= فهرس الخيار الأصلي (0 = الصحيح)
   $('qn').textContent='السؤال '+fmt(cur+1)+' من ١٥';
-  $('prize').textContent=fmt(PRIZES[cur]);
+  $('prize').textContent=fmt(PRIZES[cur])+' نقطة';
   $('qtext').textContent=q[0];
   const box=$('answers');box.innerHTML='';
   ord.forEach((o,i)=>{
@@ -283,7 +283,7 @@ function drawLadder(){
   for(let i=14;i>=0;i--){
     const d=document.createElement('div');
     d.className='step'+(SAFE.includes(i)?' safe':'')+(i===cur?' cur':'')+(i<cur?' done':'');
-    d.innerHTML='<span>'+fmt(i+1)+'</span><span>'+fmt(PRIZES[i])+' ريال</span>';L.appendChild(d)}
+    d.innerHTML='<span>'+fmt(i+1)+'</span><span>'+fmt(PRIZES[i])+' نقطة</span>';L.appendChild(d)}
 }
 function pick(i){
   if(locked||hidden.includes(i))return;
@@ -315,8 +315,8 @@ function walkAway(){
 function end(win,amt){
   show('s-end');
   $('endIcon').textContent=win===true?'🏆':win===null?'🤝':'😔';
-  $('endTitle').textContent=win===true?'مبروك! أنت المليونير':win===null?'انسحبت بذكاء':'إجابة خاطئة';
-  $('endAmt').textContent=fmt(amt)+' ريال';
+  $('endTitle').textContent=win===true?'مبروك! وصلت إلى المليون نقطة':win===null?'انسحبت بذكاء':'إجابة خاطئة';
+  $('endAmt').textContent=fmt(amt)+' نقطة';
   $('endMsg').textContent=win===true?'أجبت عن جميع الأسئلة الخمسة عشر بشكل صحيح.':win===null?'غادرت بالمبلغ الذي ربحته.':'عدت بآخر محطة آمنة وصلت إليها.';
 }
 function modal(h){$('mbody').innerHTML=h;$('modal').classList.add('on')}
