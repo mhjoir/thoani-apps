@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "86";
+var VERSION = "87";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "fuel";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1784,6 +1784,8 @@ msPush();
     "#v3-add .x,#v3-det .x{margin-top:12px;width:100%;font:inherit;font-weight:600;color:var(--i);background:var(--s);border:1px solid var(--l);border-radius:14px;padding:13px;cursor:pointer}#v3-det .pr{margin-top:12px;width:100%;font:inherit;font-weight:700;color:#fff;background:var(--a);border:0;border-radius:14px;padding:13px;cursor:pointer}" +
     "#v3-det ul{list-style:none;margin:0;padding:0}#v3-det li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--l)}#v3-det li:last-child{border-bottom:0}#v3-det li span{color:var(--m)}#v3-det li b{font-variant-numeric:tabular-nums;text-align:end}";
   /* خط الملاحظات والسطور الصغيرة: أكبر وعريض */
+  css.textContent += "html.v3on,html.v3on body{overflow:hidden!important;height:100%}html.v3on body>*:not(#v3):not(#v3-nav):not(#upd-bar):not(dialog){visibility:hidden!important}html.v3on dialog[open],html.v3on dialog[open] *{visibility:visible!important}" +
+    "#v3{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}";
   css.textContent += "#v3 .mt{white-space:nowrap;font-weight:700;color:var(--m);font-size:14px}#v3 .mt b{font-size:22px;color:var(--i);font-variant-numeric:tabular-nums}#v3 .sm,#v3 .ln,#v3 .note,#v3 .tx small,#v3 .st .d{font-size:14.5px;font-weight:700;line-height:1.55}" +
     "#v3 .st .k,#v3 .st .v span{font-size:14px;font-weight:700}#v3 .mu,#v3 .sub{font-size:15px;font-weight:600}#v3 .chip{font-size:13.5px;font-weight:700}" +
     "#v3 .bars span{font-size:13px;font-weight:700}#v3 .big span{font-weight:700}#v3-det li span,#v3-det p,#v3-add .o small{font-size:14.5px;font-weight:600}";
@@ -1985,8 +1987,10 @@ msPush();
     [].forEach.call(v3.querySelectorAll(".bars i[data-h]"), function(b){ b.style.height = b.dataset.h + "px"; });
   }
   function mark(k){ [].forEach.call(nav.querySelectorAll("button[data-go]"), function(b){ b.setAttribute("aria-current", b.dataset.go === k ? "page" : "false"); }); }
-  function go(k){ cur = k; v3.hidden = false; mark(k); try { S.stats(); } catch(e){} draw(); v3.scrollTop = 0; }
-  window.__shellHook = function(v){ if (v === "car" || v === "exp"){ v3.hidden = true; mark(""); } };
+  function go(k){ cur = k; v3.hidden = false; oldPage(false); mark(k); try { S.stats(); } catch(e){} draw(); v3.scrollTop = 0; }
+  /* الصفحة القديمة تُخفى تماماً ما دامت الواجهة الجديدة معروضة، حتى لا تومض عند التنقل؛ تظهر فقط عند فتحها من الترس أو عند التسجيل */
+  function oldPage(on){ try { document.documentElement.classList.toggle("v3on", !on); } catch(e){} }
+  window.__shellHook = function(v){ if (v === "car" || v === "exp"){ v3.hidden = true; oldPage(true); mark(""); } };
   function doAdd(k){
     var prev = cur;
     if (k === "odo"){ S.show("car"); try { $("mnt-open").click(); $("odo-open").click(); } catch(e){} back(prev); return; }
