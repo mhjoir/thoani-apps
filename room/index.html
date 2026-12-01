@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>غرفة التخزين — تصميم 3D</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#dfe6ee;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 10px 6px;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+h1{font-size:16px;color:#12355b;text-align:center}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
+button{border:1px solid #9db8d8;background:#fff;color:#12355b;border-radius:20px;padding:5px 10px;font-size:12px;font-family:inherit}
+button.on{background:#1f5fa8;color:#fff;border-color:#1f5fa8}
+.bot{position:fixed;bottom:0;left:0;right:0;padding:9px 14px calc(env(safe-area-inset-bottom) + 9px);background:rgba(255,255,255,.9);color:#12355b;font-size:12.5px;line-height:1.65;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <h1>الغرفة الكاملة بحنيتها الداخلية — 3D</h1>
+  <div class="row" id="styles"><button data-s="0" class="on">دولاب مقسّم</button><button data-s="1">بيج + بلوط</button><button data-s="2">أبيض + رمادي</button><button data-s="3">مفتوح برفوف</button><button data-s="4">بدون دولاب</button></div>
+  <div class="row" id="alc"><button data-a="0" class="on">الحنية: مغلقة</button><button data-a="1">الحنية: مفتوحة</button><button data-a="2">الحنية: فارغة</button></div>
+  <div class="row" id="fin"><button data-f="0" class="on">بلاط بيج لامع</button><button data-f="1">باركيه</button><button data-f="2">رخام أبيض</button><button data-f="3">رمادي</button></div>
+  <div class="row">
+    <button id="v1" class="on">منظور</button>
+    <button id="v2">من الأعلى</button>
+    <button id="v3">من الباب</button>
+    <button id="v4">الخزانة الركنية</button>
+  </div>
+  <div class="row">
+    
+    <button id="up">إخفاء اللمسات</button>
+    <button id="rot">دوران</button>
+  </div>
+</div>
+<div class="bot">غرفة تخزين على شكل L · ارتفاع 3.00 م · خزائن مغلقة من الأرض للسقف على جدار 4.10 م (عمق 60 سم) بالأبيض والرمادي الدافئ، تتصل بسلاسة بحنية الركن 117×183 سم برفوف ثقيلة عميقة للفرش والبطانيات · مكيف على الجدار الأيسر قرب الباب · إنارة سقفية غاطسة</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ===== الأبعاد (متر) =====
+const L=4.10, Dp=1.40, H=3.0, RD=3.77;   // L=410، RD=عمق الغرفة (260 + 117)
+const AX0=L-1.17, AX1=L, AZ0=Dp, AZ1=Dp+1.83; // حنية الركن
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe6ee);
+const camera=new THREE.PerspectiveCamera(45,1,.05,100);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.02;controls.minDistance=.6;controls.maxDistance=14;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0xe3d6c0,.6));
+const key=new THREE.DirectionalLight(0xfff1d8,.35);key.position.set(2,8,6);key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:20});key.shadow.bias=-.0005;scene.add(key);
+
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+function B(g,w,h,d,c,x,y,z,r){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),(c&&c.isMaterial)?c:mat(c,r));m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;g.add(m);return m}
+function plane(w,h,m,pos,normal){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.position.set(...pos);p.lookAt(pos[0]+normal[0],pos[1]+normal[1],pos[2]+normal[2]);p.receiveShadow=true;scene.add(p);return p}
+
+// ===== خامات =====
+function tileTex(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+  x.fillStyle='#d8c7a8';x.fillRect(0,0,512,512);
+  for(let i=0;i<1400;i++){x.fillStyle=`rgba(${150+Math.random()*50|0},${130+Math.random()*40|0},${100+Math.random()*40|0},.07)`;x.beginPath();x.arc(Math.random()*512,Math.random()*512,Math.random()*14,0,7);x.fill()}
+  x.strokeStyle='rgba(120,100,70,.35)';x.lineWidth=3;x.strokeRect(0,0,512,512);x.beginPath();x.moveTo(256,0);x.lineTo(256,512);x.moveTo(0,256);x.lineTo(512,256);x.stroke();
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
+function oakTex(){const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d');
+  x.fillStyle='#d9b88a';x.fillRect(0,0,256,512);
+  for(let i=0;i<110;i++){x.fillStyle=`rgba(${120+Math.random()*40|0},${80+Math.random()*30|0},40,${.05+Math.random()*.1})`;x.fillRect(Math.random()*256,0,1+Math.random()*3,512)}
+  return new THREE.CanvasTexture(c)}
+const tile=tileTex();
+const floorMat=new THREE.MeshPhysicalMaterial({map:tile,roughness:.12,metalness:0,clearcoat:1,clearcoatRoughness:.05});
+const wallM=new THREE.MeshStandardMaterial({color:0xf3efe7,roughness:.95});
+const ceilM=new THREE.MeshStandardMaterial({color:0xfbfaf7,roughness:.95});
+const oakM=new THREE.MeshStandardMaterial({map:oakTex(),roughness:.55});
+const beigeM=mat(0xd9c9b0,.92);
+const glassM=new THREE.MeshStandardMaterial({color:0xf6f8f8,roughness:.5,transparent:true,opacity:.72});
+const whiteM=mat(0xffffff,.6), alumM=mat(0x8b8f94,.35,.9), darkM=mat(0x2b2b2d,.5);
+
+// ===== الأرضية والجدران والسقف =====
+const f1=floorMat.clone();f1.map=tile.clone();f1.map.repeat.set(L/1.2,RD/1.2);f1.map.needsUpdate=true;
+const f2=floorMat.clone();f2.map=tile.clone();f2.map.repeat.set(1.17/1.2,1.83/1.2);f2.map.needsUpdate=true;
+plane(L,RD,f1,[L/2,0,RD/2],[0,1,0]);
+plane(L,RD,ceilM,[L/2,H,RD/2],[0,-1,0]);
+plane(L,H,wallM,[L/2,H/2,0],[0,0,1]);                  // الجدار العلوي 410 (الباب + الدولاب)
+plane(L,H,wallM,[L/2,H/2,RD],[0,0,-1]);                // جدار الشباك 410
+plane(RD,H,wallM,[0,H/2,RD/2],[1,0,0]);                // الجدار الأيسر: 260 + 117
+plane(RD,H,wallM,[L,H/2,RD/2],[-1,0,0]);               // الجدار الأيمن 380
+// الجدار الفاصل الداخلي (260 سم) الذي يعزل الحنية السفلية اليسرى
+
+
+// ===== كورنيش أبيض كلاسيكي + بلنث =====
+const shell=new THREE.Group();scene.add(shell);
+B(shell,2.6,H,.1,wallM,1.3,0,2.60);
+function crown(x,z,w,d,ax){ // شريط كورنيش مدرّج
+  [[.12,.06],[.08,.1]].forEach(([s,h],i)=>{
+    const m=B(shell,ax==='x'?w:s,h,ax==='x'?s:d,whiteM,x,H-h-(i?0:0)-(i?.0:.07),z);});
+}
+function crownX(x0,x1,z,dir){ // على جدار موازٍ لـ x ؛ dir=+1 يعني الجدار خلف الشريط في z الأصغر
+  const w=x1-x0,cx=(x0+x1)/2;
+  B(shell,w,.07,.07,whiteM,cx,H-.07,z+dir*.035);B(shell,w,.07,.12,whiteM,cx,H-.14,z+dir*.06);B(shell,w,.05,.17,whiteM,cx,H-.19,z+dir*.085);
+}
+function crownZ(z0,z1,x,dir){
+  const w=z1-z0,cz=(z0+z1)/2;
+  B(shell,.07,.07,w,whiteM,x+dir*.035,H-.07,cz);B(shell,.12,.07,w,whiteM,x+dir*.06,H-.14,cz);B(shell,.17,.05,w,whiteM,x+dir*.085,H-.19,cz);
+}
+crownZ(0,RD,0,+1);crownX(0,L,RD,-1);crownZ(0,RD,L,-1);crownX(0,L,0,+1);
+function baseX(x0,x1,z,dir){B(shell,x1-x0,.1,.02,whiteM,(x0+x1)/2,0,z+dir*.01)}
+function baseZ(z0,z1,x,dir){B(shell,.02,.1,z1-z0,whiteM,x+dir*.01,0,(z0+z1)/2)}
+baseZ(0,RD,0,+1);baseX(0,L,RD,-1);baseZ(0,RD,L,-1);baseX(3.0,L,0,+1);
+
+// ===== الدولاب المدمج على الجدار 4.10 م (عمق 60 سم) — ثلاث حالات =====
+const wd=new THREE.Group();scene.add(wd);
+wd.position.x=0;wd.scale.x=3.0/L;
+let up=new THREE.Group();
+const stripM=new THREE.MeshBasicMaterial({color:0xffd9a0});
+const whiteDoor=mat(0xf5f4f1,.85),grayDoor=mat(0xa59d93,.85);
+function buildWd(v){
+  while(wd.children.length)wd.remove(wd.children[0]);
+  up=new THREE.Group();wd.add(up);
+  if(v<3)B(wd,L,.08,.58,darkM,L/2,0,.29);
+  if(v===0){
+    B(wd,L,2.2,.5,mat(0xcdbfa6,.9),L/2,0,.25);
+    const cl=[0xb8c4d4,0xe9d8c3,0x9fb3a1,0xd9c2c2,0x7d8fa8];
+    for(let i=0;i<41;i++)B(wd,.07,.9+((i*7)%5)*.12,.3,cl[i%5],.15+i*.098,.7,.38);
+    const NP=5,pw=L/NP;
+    for(let i=0;i<NP;i++){const zz=.5+(i%2?.06:.025),g=i%2===1;
+      const m=B(wd,pw+.012,2.12,.025,g?glassM:oakM,pw*(i+.5),.08,zz);
+      if(g){m.castShadow=false;B(wd,.012,2.12,.03,alumM,pw*i+.006,.08,zz);B(wd,.012,2.12,.03,alumM,pw*(i+1)-.006,.08,zz);B(wd,pw,.012,.03,alumM,pw*(i+.5),.08,zz);B(wd,pw,.012,.03,alumM,pw*(i+.5),2.188,zz)}}
+    B(wd,L,.02,.1,alumM,L/2,2.18,.55);B(wd,L,.02,.1,alumM,L/2,.07,.55);
+    B(up,L,.8,.55,mat(0xc9baa0,.9),L/2,2.2,.275);
+    for(let i=0;i<5;i++)B(up,L/5-.008,.792,.02,beigeM,(L/5)*(i+.5),2.204,.59);
+    B(wd,L-.1,.015,.02,stripM,L/2,2.185,.56);
+  }else if(v===3){
+    const n=5,bw=L/n,cc=[0xb8c4d4,0xe9d8c3,0x9fb3a1,0xd9c2c2,0xc9a36b];
+    B(wd,L,H,.02,mat(0xd9d4cb,.9),L/2,0,.01);
+    for(let i=0;i<=n;i++)B(wd,.03,H-.03,.58,whiteDoor,i*bw+(i===n?-.015:.015),0,.29);
+    B(wd,L,.04,.58,whiteDoor,L/2,H-.04,.29);
+    for(let b=0;b<n;b++){const x0=b*bw;
+      if(b===0){const r=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,bw-.06,12),alumM);r.rotation.z=Math.PI/2;r.position.set(x0+bw/2,2.4,.3);wd.add(r);
+        for(let i=0;i<9;i++)B(wd,.04,1.15,.04,cc[i%5],x0+.08+i*.085,1.2,.3);
+        B(wd,bw-.04,.03,.55,oakM,x0+bw/2,.45,.3);for(let i=0;i<3;i++)B(wd,.22,.2,.4,cc[(i+1)%5],x0+.14+i*.24,.08,.3)}
+      else{for(let sh=0;sh<6;sh++){const y=.35+sh*.42;B(wd,bw-.04,.03,.56,oakM,x0+bw/2,y,.3);
+        for(let q=0;q<2;q++)B(wd,.3,.22,.4,cc[(b+sh+q)%5],x0+.17+q*.34,y+.03,.3)}}}
+  }else if(v===4){
+    // بدون دولاب: الجدار فارغ
+  }else{
+    B(wd,L,2.2,.55,mat(0xc9baa0,.9),L/2,0,.275);B(wd,L,.8,.55,mat(0xc9baa0,.9),L/2,2.2,.275);
+    const base=v===1?beigeM:whiteDoor, acc=v===1?oakM:grayDoor;
+    const NP=5,pw=L/NP,ac=[1,3];
+    for(let i=0;i<NP;i++){const o=ac.includes(i);
+      B(o?up:wd,pw-.006,H-.07,.022,o?acc:base,pw*(i+.5),.05,.6);
+      if(o)B(up,pw-.2,.012,.004,v===1?0xb8905f:0x8e867c,pw*(i+.5),1.45,.613)}
+    B(wd,L,.004,.01,0xb9aa90,L/2,2.2,.612);
+  }
+  if(v!==4)B(wd,L-.1,.015,.02,stripM,L/2,H-.03,.2);
+  // خزانة الركن: أبواب بنفس الطقم
+  const baseM=v===2||v===3?whiteDoor:beigeM, edgeM=v===2||v===3?grayDoor:oakM;
+  [dL,dR].forEach(d=>{d.userData.main.material=baseM;d.userData.edge.material=edgeM});
+}
+
+// ===== مكيف سبليت مرتفع + مفاتيح داكنة (الجدار الأيسر 140 سم) =====
+B(shell,.22,.29,.85,0xfdfdfd,.12,2.45,1.9,.35);
+B(shell,.015,.015,.5,0x4ab3ff,.235,2.52,1.9).material=new THREE.MeshBasicMaterial({color:0x7fd0ff});
+// مفاتيح وأفياش داكنة (الأسفل فارغ)
+const gl=B(shell,1.3,1.3,.04,0xcfe6f7,3.3,1.0,RD-.03,.1);gl.material.emissive=new THREE.Color(0x9ec9ee);
+[[3.3-.65,.05,1.3],[3.3+.65,.05,1.3],[3.3,1.35,.05],[3.3,.0,.05]].forEach(()=>0);
+B(shell,.05,1.4,.07,whiteM,2.65,1.0,RD-.05);B(shell,.05,1.4,.07,whiteM,3.95,1.0,RD-.05);B(shell,1.35,.05,.07,whiteM,3.3,2.3,RD-.05);B(shell,1.35,.05,.07,whiteM,3.3,.97,RD-.05);B(shell,.04,1.3,.06,whiteM,3.3,1.0,RD-.05);
+const sw=[[1.2,1.75],[1.2,1.9],[1.2,2.05],[1.2,2.2]];
+sw.forEach(([y,z],i)=>B(shell,.02,.08,.08,0x2a2a2c,.01,y,z));
+
+// ===== الباب الخشبي (الجدار الأمامي بجوار الجدار الأيسر) =====
+B(shell,.04,2.1,.94,mat(0x6e4325,.5),.0+.02,0,0).visible=false;
+B(shell,.94,2.1,.05,mat(0x6e4325,.5),3.55,0,.03);
+B(shell,.06,2.14,.07,whiteM,3.05,0,.035);B(shell,.06,2.14,.07,whiteM,4.05,0,.035);B(shell,1.06,.06,.07,whiteM,3.55,2.1,.035);
+const hd=B(shell,.18,.04,.05,0xc9ccd1,3.2,1.05,.08);hd.material=mat(0xc9ccd1,.25,.9);
+
+// ===== خزانة الحنية الأرضية-السقفية =====
+const root=new THREE.Group();root.rotation.y=-Math.PI/2;root.position.set(3.23,0,-0.33);scene.add(root);
+const closet=new THREE.Group();root.add(closet);
+const shelfM=mat(0x4b4e52,.5,.6);
+const lv=[.10,.70,1.30,1.90,2.40];
+// جوانب وظهر الخزانة (إطار معدني)
+// رفوف خلفية عميقة (عمق 60)
+lv.forEach(y=>{B(closet,1.15,.04,.6,shelfM,(AX0+AX1)/2,y,AZ1-.3)});
+[AX0+.03,AX1-.03].forEach(x=>B(closet,.04,H-.1,.6,shelfM,x,0,AZ1-.3));
+// رفوف جانبية يسار (عمق 45)
+lv.forEach(y=>B(closet,.45,.04,1.05,shelfM,AX0+.225,y,AZ0+.13+.525));
+B(closet,.04,H-.1,1.05,shelfM,AX0+.45,0,AZ0+.65);
+// فرش مطوية
+function mattress(x,y,z,w,d,c){const g=new THREE.Group();B(g,w,.22,d,c,x,y,z);B(g,w+.01,.03,d+.01,0x2f6eb5,x,y+.2,z);return g}
+const cream=0xf1ebe0,rose=0xe8c9cc;
+[[.10,0],[.10,1]].forEach(([y,k])=>{ // مرتبتان مطويتان على الرف السفلي
+  for(let i=0;i<2;i++){const m=mattress(0,0,0,.52,.55,k?rose:cream);m.position.set((AX0+AX1)/2-.28+k*.56,y+.04+i*.24,AZ1-.3);closet.add(m)}});
+[.70].forEach(y=>{for(let i=0;i<2;i++){const m=mattress(0,0,0,.55,.55,0xe5ddcf);m.position.set(AX0+.35+.0,y+.04+i*.24,AZ1-.3);closet.add(m);
+  const n=mattress(0,0,0,.5,.55,0xd2dbe6);n.position.set(AX0+.9,y+.04+i*.24,AZ1-.3);closet.add(n)}});
+// لحف ومفارش مطوية
+const comf=[0xbfd1e6,0xe7d6bf,0xcfe0d2,0xe8c7cf,0xd5cbe0];
+[1.30,1.90].forEach((y,r)=>{for(let c=0;c<2;c++)for(let s=0;s<3;s++)
+  B(closet,.5,.14,.52,comf[(r+c+s)%5],AX0+.35+c*.5+.05,y+.05+s*.15,AZ1-.3)});
+// رفوف جانبية: مخدات ولحف
+lv.slice(0,4).forEach((y,r)=>{for(let s=0;s<3;s++)B(closet,.4,.14,.42,comf[(r*2+s)%5],AX0+.25,y+.05+s*.15,AZ0+.45+(r%2)*.0);
+  for(let s=0;s<2;s++)B(closet,.4,.16,.4,comf[(r+s+2)%5],AX0+.25,y+.05+s*.17,AZ0+.95)});
+// حقائب سفر على الرف العلوي
+[[0x23364f,.62,.42,.27],[0x8d9298,.55,.36,.25],[0xc9b08a,.45,.3,.22],[0x23364f,.38,.26,.2]].forEach(([c,h,w,d],i)=>{
+  const x=AX0+.18+i*.28,y=2.4+.04;
+  B(closet,w,h,d,c,x+(i>1?.12:0),y,AZ1-.3-(i%2)*.0);
+  B(closet,.12,.03,.03,0x222222,x+(i>1?.12:0),y+h,AZ1-.3)});
+// صناديق تخزين منظمة
+[[1.30,0x8a9a8f],[1.90,0xc2a77c]].forEach(([y,c],r)=>{
+  for(let i=0;i<2;i++){B(closet,.34,.28,.5,c,AX0+.37+.01+i*.4+.45,y+.05,AZ1-.3);B(closet,.2,.07,.003,0xffffff,AX0+.37+.01+i*.4+.45,y+.17,AZ1-.3+.252)}});
+[0x8a9a8f,0xc2a77c,0x8a9a8f].forEach((c,i)=>B(closet,.4,.28,.34,c,AX0+.25,2.40+.04,AZ0+.45+i*.4));
+// إضاءة داخلية دافئة
+const cLight=new THREE.PointLight(0xffe0b0,.0,3);cLight.position.set((AX0+AX1)/2,2.6,(AZ0+AZ1)/2);root.add(cLight);
+B(closet,.02,H-.2,.015,stripM,AX0+.045,.1,AZ0+.12);
+// أبواب الخزانة (بيج مطفي، بدون مقابض) مفصلات على الجانبين
+const dw=(AX1-AX0)/2;
+function leaf(hx,dir){const p=new THREE.Group();p.position.set(hx,0,AZ0-.01);root.add(p);
+  const mm=B(p,dw-.006,H-.07,.025,beigeM,dir*(dw/2),.05,0);const ee=B(p,.012,H-.07,.03,oakM,dir*(dw-.01),.05,0);p.userData={target:0,dir,main:mm,edge:ee};return p}
+const dL=leaf(AX0+.003,+1), dR=leaf(AX1-.003,-1);
+// حواف الباب (إطار بالأرضية)
+B(shell,AX1-AX0,H,.01,0xcdbfa6,(AX0+AX1)/2,0,AZ0+.2).visible=false;
+let closetOpen=false;function setOpen(o){closetOpen=o;dL.userData.target=o?1.75:0;dR.userData.target=o?-1.75:0;cLight.intensity=o?.8:0}
+
+// ===== إنارة سقفية غاطسة =====
+const spotPositions=[[.8,.4],[2.0,.4],[3.2,.4],[1.0,1.7],[2.4,1.8],[3.4,2.0],[2.2,3.2],[.9,3.2]];
+spotPositions.forEach(([x,z],i)=>{
+  const d=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.012,24),new THREE.MeshBasicMaterial({color:0xfff4d6}));d.position.set(x,H-.007,z);scene.add(d);
+  const r=new THREE.Mesh(new THREE.TorusGeometry(.05,.008,8,24),whiteM);r.rotation.x=Math.PI/2;r.position.set(x,H-.01,z);scene.add(r);
+  if(i<6){const s=new THREE.SpotLight(0xfff0d6,.8,6,1.0,.7,1.2);s.position.set(x,H-.02,z);s.target.position.set(x,0,z);scene.add(s,s.target)}
+});
+const warm=new THREE.PointLight(0xffd29a,.45,3.5);warm.position.set(L/2,2.1,.8);scene.add(warm);
+const warm2=new THREE.PointLight(0xffe2b8,.5,4);warm2.position.set((AX0+AX1)/2,2.5,AZ0+.5);scene.add(warm2);
+
+// ===== عناصر تفاعلية =====
+function view(p,t,fov=45){camera.position.set(...p);controls.target.set(...t);camera.fov=fov;camera.updateProjectionMatrix();controls.update()}
+const bt=id=>document.getElementById(id), sel=id=>{document.querySelectorAll('#v1,#v2,#v3,#v4').forEach(b=>b.classList.toggle('on',b.id===id))};
+bt('v1').onclick=()=>{sel('v1');view([7.2,7.0,10.5],[2.05,1.1,1.9])};
+bt('v2').onclick=()=>{sel('v2');view([2.05,12.5,1.92],[2.05,0,1.9])};
+bt('v3').onclick=()=>{sel('v3');view([3.6,1.55,.55],[1.6,1.2,3.0],72)};
+bt('v4').onclick=()=>{sel('v4');view([2.45,1.5,3.2],[.9,1.2,3.2],68)};
+function setAlc(m){setOpen(m>0);closet.visible=m!==2;document.querySelectorAll('#alc button').forEach((b,i)=>b.classList.toggle('on',i===m))}
+document.querySelectorAll('#alc button').forEach(b=>b.onclick=()=>setAlc(+b.dataset.a));
+let upOn=true;bt('up').onclick=()=>{upOn=!upOn;up.visible=upOn;bt('up').textContent=upOn?'إخفاء اللمسات':'إظهار اللمسات';bt('up').classList.toggle('on',!upOn)};
+bt('rot').onclick=()=>{controls.autoRotate=!controls.autoRotate;bt('rot').classList.toggle('on',controls.autoRotate)};
+controls.autoRotateSpeed=1.1;
+const TXT=["الدولاب المقسّم: سفلي 2.20 م بأبواب سحب زجاج مثلج وبلوط + علوي 80 سم بيج مطفي بدون مقابض.","واجهات متصلة من الأرض للسقف بيج دافئ بدون مقابض مع لمسات بلوط.","خزائن مغلقة بيضاء مع لوحات رمادية دافئة.","دولاب مفتوح برفوف بلوط وصناديق وركن للتعليق.","الجدار 4.10 م بدون دولاب."];
+function setStyle(v){buildWd(v);up.visible=upOn;
+  document.querySelectorAll('#styles button').forEach((b,k)=>b.classList.toggle('on',k===v));
+  const d=document.querySelector('.bot');d.textContent=TXT[v]+' · الغرفة 410×377 سم · الحنية المعزولة بجدار فاصل 260 سم في الركن (117 × 183) · الباب بالجدار العلوي والشباك بالسفلي · مكيف على الجدار الأيسر · ارتفاع 3.00 م'}
+document.querySelectorAll('#styles button').forEach(b=>b.onclick=()=>setStyle(+b.dataset.s));
+const tA=f1.map,tB=f2.map;
+function woodT(rx,ry){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');const cols=['#c9a77c','#bf9d70','#d2b189','#c4a276'];
+  for(let i=0;i<8;i++){x.fillStyle=cols[i%4];x.fillRect(0,i*64,512,64);for(let j=0;j<4;j++){x.fillStyle='rgba(0,0,0,.08)';x.fillRect((i*97+j*131)%512,i*64,2,64)}x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,i*64,512,2)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
+const wA=woodT(L/1.2,RD/1.2),wB=woodT(1.17/1.2,1.83/1.2);
+const FIN=[{a:tA,b:tB,fc:0xffffff,wc:0xf3efe7},{a:wA,b:wB,fc:0xffffff,wc:0xf4efe6},{a:null,b:null,fc:0xe9e6df,wc:0xffffff},{a:null,b:null,fc:0x8a8d91,wc:0xd7dbe0}];
+function setFin(i){const f=FIN[i];[[f1,f.a],[f2,f.b]].forEach(([m,t])=>{m.map=t;m.color.setHex(f.fc);m.needsUpdate=true});wallM.color.setHex(f.wc);
+  document.querySelectorAll('#fin button').forEach((b,k)=>b.classList.toggle('on',k===i))}
+document.querySelectorAll('#fin button').forEach(b=>b.onclick=()=>setFin(+b.dataset.f));
+setStyle(0);setAlc(0);
+view([7.2,7.0,10.5],[2.05,1.1,1.9]);
+
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+(function loop(){requestAnimationFrame(loop);
+  [dL,dR].forEach(d=>{d.rotation.y+=(d.userData.target-d.rotation.y)*.12});
+  controls.update();renderer.render(scene,camera)})();
+</script>
+</body>
+</html>
