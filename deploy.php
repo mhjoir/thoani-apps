@@ -19,4 +19,13 @@ $out = [];
 foreach ($apps as $app) {
     if (is_dir("$src/$app")) copy_tree("$src/$app", "$dst/$app", $out);
 }
+
+// الصفحة الرئيسية للموقع: site/index.html + site/hero.jpg -> جذر الموقع (مع نسخة احتياطية مرة واحدة)
+if (is_file("$dst/index.html") && !is_file("$dst/index-old.html")) { copy("$dst/index.html", "$dst/index-old.html"); $out[] = 'BACKUP index-old.html'; }
+foreach (['index.html', 'hero.jpg'] as $f) {
+    $a = "$src/site/$f"; $b = "$dst/$f";
+    if (!is_file($a)) continue;
+    if (is_file($b) && hash_file('sha256', $a) === hash_file('sha256', $b)) continue;
+    $out[] = (copy($a, $b) ? 'OK ' : 'FAIL ') . "home/$f";
+}
 echo $out ? implode("\n", $out) : 'nothing to copy', "\n";
