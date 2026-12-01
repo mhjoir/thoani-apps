@@ -22,9 +22,9 @@ button.on{background:#1f5fa8;color:#fff;border-color:#1f5fa8}
 <div class="top">
   <h1>الغرفة الكاملة بحنيتها الداخلية — 3D</h1>
   <div id="opts" style="display:flex;flex-direction:column;gap:7px">
-  <div class="row" id="wardw"><span class="lab">الدولاب:</span><button data-w="top">الجدار العلوي 4.10</button><button data-w="right" class="on">الجدار الأيمن 3.80</button><button data-w="w260">الجدار 2.60</button></div>
+  <div class="row" id="wardw"><span class="lab">جدار الدولاب:</span><button data-w="top">الجدار العلوي 4.10</button><button data-w="right" class="on">الجدار الأيمن 3.80</button><button data-w="w260">الجدار 2.60</button></div>
   <div class="row" id="acw"><span class="lab">المكيف:</span><button data-c="w260" class="on">جدار 2.60</button><button data-c="right">الأيمن 3.80</button><button data-c="top">العلوي 4.10</button><button data-c="bottom">السفلي</button></div>
-  <div class="row" id="styles"><button data-s="0">دولاب مقسّم</button><button data-s="1">بيج + بلوط</button><button data-s="2">أبيض + رمادي</button><button data-s="3">مفتوح برفوف</button><button data-s="4" class="on">بدون دولاب</button></div>
+  <div class="row" id="styles"><span class="lab">الدولاب:</span><button data-s="2">إضافة دولاب</button><button data-s="4" class="on">بدون دولاب</button></div>
   <div class="row" id="alc"><span class="lab">الحنية:</span><button data-a="0" class="on">خزانة مغلقة</button><button data-a="1">خزانة مفتوحة</button><button data-a="2">ركن مكتب</button><button data-a="3">ركن تسريحة</button><button data-a="4">فارغة</button></div>
   </div>
   <div class="row">
@@ -111,7 +111,7 @@ const wd=new THREE.Group();scene.add(wd);
 wd.position.x=1.17;wd.scale.x=(L-1.17)/L;
 let up=new THREE.Group();
 const stripM=new THREE.MeshBasicMaterial({color:0xffd9a0});
-const whiteDoor=mat(0xf5f4f1,.85),grayDoor=mat(0xa59d93,.85);
+const whiteDoor=mat(0x6b4a32,.8),grayDoor=mat(0x9b9b9e,.8);
 function buildWd(v){
   while(wd.children.length)wd.remove(wd.children[0]);
   up=new THREE.Group();wd.add(up);
@@ -152,7 +152,7 @@ function buildWd(v){
   }
   if(v!==4)B(wd,L-.1,.015,.02,stripM,L/2,H-.03,.2);
   // خزانة الركن: أبواب بنفس الطقم
-  const baseM=v===2||v===3?whiteDoor:beigeM, edgeM=v===2||v===3?grayDoor:oakM;
+  const baseM=whiteDoor, edgeM=grayDoor;
   [dL,dR].forEach(d=>{d.userData.main.material=baseM;d.userData.edge.material=edgeM});
 }
 
@@ -209,9 +209,9 @@ document.querySelectorAll('#alc button').forEach(b=>b.onclick=()=>setAlc(+b.data
 let upOn=true;bt('up').onclick=()=>{upOn=!upOn;up.visible=upOn;bt('up').textContent=upOn?'إخفاء اللمسات':'إظهار اللمسات';bt('up').classList.toggle('on',!upOn)};
 bt('rot').onclick=()=>{controls.autoRotate=!controls.autoRotate;bt('rot').classList.toggle('on',controls.autoRotate)};
 controls.autoRotateSpeed=1.1;
-const TXT=["الدولاب المقسّم: سفلي 2.20 م بأبواب سحب زجاج مثلج وبلوط + علوي 80 سم بيج مطفي بدون مقابض.","واجهات متصلة من الأرض للسقف بيج دافئ بدون مقابض مع لمسات بلوط.","خزائن مغلقة بيضاء مع لوحات رمادية دافئة.","دولاب مفتوح برفوف بلوط وصناديق وركن للتعليق.","الجدار 4.10 م بدون دولاب."];
+const TXT=["الدولاب المقسّم: سفلي 2.20 م بأبواب سحب زجاج مثلج وبلوط + علوي 80 سم بيج مطفي بدون مقابض.","واجهات متصلة من الأرض للسقف بيج دافئ بدون مقابض مع لمسات بلوط.","دولاب مغلق من الأرض للسقف بلون بني مع لوحات رمادية.","دولاب مفتوح برفوف بلوط وصناديق وركن للتعليق.","الجدار 4.10 م بدون دولاب."];
 function setStyle(v){buildWd(v);up.visible=upOn;
-  document.querySelectorAll('#styles button').forEach((b,k)=>b.classList.toggle('on',k===v));
+  document.querySelectorAll('#styles button').forEach((b,k)=>b.classList.toggle('on',+b.dataset.s===v));
   const d=document.querySelector('.bot');curV=v;refreshText()}
 document.querySelectorAll('#styles button').forEach(b=>b.onclick=()=>setStyle(+b.dataset.s));
 const tA=f1.map,tB=f2.map;
