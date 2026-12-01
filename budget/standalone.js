@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "87";
+var VERSION = "88";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "budget";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1868,7 +1868,7 @@ msPush();
     h += monthCard;
     var nxt = M.items.filter(function(o){ return o.last && o.st !== "none"; }).sort(function(x, y){ return (x.estDays == null ? 1e9 : x.estDays) - (y.estDays == null ? 1e9 : y.estDays); })[0];
     if (nxt){ var w = nxt.st !== "ok"; h += '<button type="button" class="card" data-go="mnt"><div class="rw"><span class="sq' + (w ? " w" : "") + '">' + ico(I.tool, 20) + '</span><span class="tx"><b>' + esc(nxt.name) + '</b><small>' + esc(mntSub(nxt).split(" · ").slice(0, 2).join(" · ")) + '</small>' + odoLine(nxt, M) + '</span>' + ico(I.chev, 18) + '</div><div class="pb' + (w ? " w" : " g") + '"><i data-w="' + nxt.pct + '"></i></div></button>'; }
-    if (pushOk() && !lsGet("fuel-push-ep")) tail += '<button type="button" class="btn" data-push="1">تفعيل التنبيهات: البنزين عند 50 كم، والعداد بعد 10 ساعات</button>' + (pushMsg ? '<p class="note">' + esc(pushMsg) + '</p>' : '');
+    if (pushOk() && !lsGet("fuel-push-ep")) tail += '<button type="button" class="btn" data-push="1">تفعيل التنبيهات: البنزين عند 50 كم، والعداد بعد 6 ساعات</button>' + (pushMsg ? '<p class="note">' + esc(pushMsg) + '</p>' : '');
     else if (!pushOk() && badgeOk() && badgePerm() === "default") tail += '<button type="button" class="btn" data-badge="1">إظهار الرقم على أيقونة التطبيق عند 50 كم فأقل</button>';
     if (lsGet("masroof-v1")) tail += '<button type="button" class="btn" data-exp="1">مصروف البيت: بياناتك محفوظة · فتح</button>';
     /* ملاحظة آخر تعبئة صارت داخل بطاقة التعبئة القادمة */
@@ -1929,9 +1929,9 @@ msPush();
   var BADGE_AT = 51;
   function badgeOk(){ return typeof navigator.setAppBadge === "function"; }
   function badgePerm(){ try { return typeof Notification !== "undefined" ? Notification.permission : "none"; } catch(e){ return "none"; } }
-  /* تنبيه العداد: إذا مرّت 10 ساعات بلا قراءة تظهر علامة على الأيقونة ويصل إشعار من الخادم.
+  /* تنبيه العداد: إذا مرّت 6 ساعات بلا قراءة تظهر علامة على الأيقونة ويصل إشعار من الخادم.
      الأولوية: عند 50 كم فأقل يظهر رقم البنزين، وفيما عدا ذلك علامة العداد. */
-  var ODO_HOURS = 10, STATE_CACHE = "fuelstate-v1";
+  var ODO_HOURS = 6, STATE_CACHE = "fuelstate-v1";
   function lsPut(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
   function lastOdoMs(M){
     var t = 0, add = function(x){ var v = Date.parse(String(x || "")); if (isFinite(v) && v > t && v <= Date.now() + 6e4) t = v; };

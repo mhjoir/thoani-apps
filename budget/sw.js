@@ -32,7 +32,7 @@ self.addEventListener("push", function(e){
   e.waitUntil(caches.open("fuelstate-v1").then(function(c){ return c.match("./__state"); }).then(function(r){ return r ? r.json() : null; }).catch(function(){ return null; }).then(function(st){
     var low = st && st.rem != null && st.rem <= 50;
     var title = low ? "البنزين: باقي " + Math.round(st.rem) + " كم" : "سجّل قراءة العداد";
-    var body = low ? "اقترب موعد التعبئة، وسجّل قراءة العداد." : "مرّت أكثر من 10 ساعات على آخر قراءة للعداد.";
+    var body = low ? "اقترب موعد التعبئة، وسجّل قراءة العداد." : "مرّت أكثر من 6 ساعات على آخر قراءة للعداد.";
     var jobs = [self.registration.showNotification(title, {body:body, tag:"fuel-odo", icon:"icon-192.png", dir:"rtl", lang:"ar"})];
     try { if (self.navigator && self.navigator.setAppBadge) jobs.push(low ? self.navigator.setAppBadge(Math.max(1, Math.round(st.rem))) : self.navigator.setAppBadge()); } catch(x){}
     return Promise.all(jobs.map(function(p){ return Promise.resolve(p).catch(function(){}); }));
