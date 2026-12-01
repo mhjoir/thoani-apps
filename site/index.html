@@ -1,21 +1,216 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ثواني | Thoani</title>
-<meta name="description" content="Thoani — ثواني">
-<meta property="og:title" content="ثواني | Thoani">
-<meta property="og:image" content="https://thoani.com/hero.jpg">
-<meta name="theme-color" content="#1b0a4a">
+<title>من سيربح المليون؟ — ثواني</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;background:#1b0a4a}
-body{display:flex;align-items:center;justify-content:center;overflow:hidden}
-img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:#fff;
+background:radial-gradient(ellipse at 50% 30%,#1b2f93 0%,#0a1250 45%,#02041c 100%);overflow-x:hidden}
+.wrap{max-width:760px;margin:0 auto;padding:14px 12px 30px}
+h1{margin:6px 0 2px;text-align:center;font-size:24px;letter-spacing:.5px;color:#ffd24a;text-shadow:0 0 18px rgba(255,200,60,.5)}
+.sub{text-align:center;font-size:12px;color:#9fb0ff;margin-bottom:10px}
+.screen{display:none}.screen.on{display:block}
+.logo{width:150px;height:150px;margin:18px auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+background:radial-gradient(circle at 35% 30%,#3c56d8,#101c78 70%);border:4px solid #ffd24a;box-shadow:0 0 40px rgba(255,210,74,.45),inset 0 0 30px rgba(0,0,0,.5);
+font-size:62px;font-weight:800;color:#ffd24a}
+.btn{display:block;width:100%;border:2px solid #ffd24a;background:linear-gradient(#1a2a9c,#0b1458);color:#fff;font-size:17px;padding:13px 16px;margin:10px 0;border-radius:40px;cursor:pointer;font-family:inherit}
+.btn:active{transform:scale(.98)}
+.btn.gold{background:linear-gradient(#ffe27a,#e0a512);color:#241a00;font-weight:800}
+.intro p{color:#cdd6ff;line-height:1.9;font-size:14px;text-align:center}
+.top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.pill{border:2px solid #ffd24a;border-radius:30px;padding:6px 14px;background:#0a1260;font-weight:700;font-size:14px;white-space:nowrap}
+.lifes{display:flex;gap:8px}
+.life{width:52px;height:38px;border-radius:50%/60%;border:2px solid #ffd24a;background:#0a1260;color:#fff;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+.life.used{opacity:.35;text-decoration:line-through;pointer-events:none}
+.qbox{margin:10px 0;padding:18px 16px;min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:19px;line-height:1.7;font-weight:700;
+background:linear-gradient(#17269a,#080f4b);border:2px solid #ffd24a;clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%)}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:480px){.answers{grid-template-columns:1fr}}
+.ans{position:relative;padding:14px 38px 14px 14px;min-height:56px;text-align:right;font-size:16px;color:#fff;font-family:inherit;cursor:pointer;
+background:linear-gradient(#17269a,#080f4b);border:2px solid #8ea0ff;clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);display:flex;align-items:center}
+.ans b{color:#ffb300;margin-left:8px;position:absolute;right:14px}
+.ans.sel{background:linear-gradient(#f0a800,#a86d00);color:#201400;border-color:#ffd24a}
+.ans.ok{background:linear-gradient(#27c85a,#0f7a32);border-color:#9dffbd;color:#fff}
+.ans.bad{background:linear-gradient(#e03a3a,#8e1111);border-color:#ffb3b3;color:#fff}
+.ans.hide{visibility:hidden}
+.ans:disabled{cursor:default}
+.ladder{margin-top:14px;display:grid;gap:3px}
+.step{display:flex;justify-content:space-between;padding:4px 14px;border-radius:6px;font-size:13px;color:#ffae1a;background:rgba(5,10,60,.6)}
+.step.safe{color:#fff;font-weight:800}
+.step.cur{background:linear-gradient(#ffd24a,#e09a00);color:#1b1200;font-weight:800}
+.step.done{opacity:.45}
+.modal{position:fixed;inset:0;background:rgba(0,0,10,.82);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.modal.on{display:flex}
+.card{max-width:420px;width:100%;background:linear-gradient(#17269a,#070d44);border:2px solid #ffd24a;border-radius:18px;padding:18px;text-align:center}
+.bars{display:flex;gap:12px;justify-content:center;align-items:flex-end;height:140px;margin:14px 0 6px}
+.bar{width:44px;background:linear-gradient(#ffd24a,#d98f00);border-radius:6px 6px 0 0;color:#111;font-size:11px;font-weight:800;display:flex;align-items:flex-start;justify-content:center;padding-top:3px;min-height:14px}
+.lbls{display:flex;gap:12px;justify-content:center;font-weight:800;color:#ffd24a}.lbls span{width:44px}
+.result h2{font-size:28px;color:#ffd24a;margin:6px 0}
+.big{font-size:34px;font-weight:800;color:#ffd24a}
+.foot{text-align:center;font-size:11px;color:#6f80d8;margin-top:22px}
 </style>
 </head>
 <body>
-<img src="hero.jpg" alt="ثواني | Thoani — thoani.com">
+<div class="wrap">
+  <h1>من سيربح المليون؟</h1>
+  <div class="sub">ثواني · ١٥ سؤالًا متدرجة الصعوبة</div>
+
+  <div id="s-start" class="screen on intro">
+    <div class="logo">؟</div>
+    <p>أجب عن ١٥ سؤالًا من السهل إلى الصعب لتصل إلى المليون ريال.<br>معك ثلاث وسائل مساعدة: حذف إجابتين، رأي الجمهور، واتصال بصديق.<br>محطتان آمنتان عند السؤال الخامس والعاشر، ويمكنك الانسحاب بما ربحته في أي وقت.</p>
+    <button class="btn gold" onclick="startGame()">ابدأ اللعب</button>
+  </div>
+
+  <div id="s-game" class="screen">
+    <div class="top">
+      <div class="pill" id="qn">السؤال 1 من 15</div>
+      <div class="lifes">
+        <button class="life" id="l5050" onclick="life5050()">50:50</button>
+        <button class="life" id="lAud" onclick="lifeAud()">👥</button>
+        <button class="life" id="lTel" onclick="lifeTel()">📞</button>
+      </div>
+      <div class="pill" id="prize">100</div>
+    </div>
+    <div class="qbox" id="qtext"></div>
+    <div class="answers" id="answers"></div>
+    <button class="btn" id="lock" onclick="lockIn()" style="display:none">تأكيد الإجابة النهائية</button>
+    <button class="btn" onclick="walkAway()" style="font-size:14px;padding:9px">انسحاب بما ربحت</button>
+    <div class="ladder" id="ladder"></div>
+  </div>
+
+  <div id="s-end" class="screen result" style="text-align:center">
+    <div class="logo" id="endIcon">🏆</div>
+    <h2 id="endTitle"></h2>
+    <div class="big" id="endAmt"></div>
+    <p id="endMsg" style="color:#cdd6ff"></p>
+    <button class="btn gold" onclick="startGame()">العب مرة أخرى</button>
+  </div>
+  <div class="foot">لعبة ترفيهية مستوحاة من برنامج المسابقات الشهير · thoani.com</div>
+</div>
+
+<div class="modal" id="modal"><div class="card"><div id="mbody"></div><button class="btn gold" onclick="closeModal()">حسنًا</button></div></div>
+
+<script>
+const PRIZES=[100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000];
+const SAFE=[4,9];
+// كل سؤال: [النص, الإجابة الصحيحة, خطأ1, خطأ2, خطأ3]
+const Q=[
+["ما عاصمة المملكة العربية السعودية؟","الرياض","جدة","مكة المكرمة","الدمام"],
+["كم عدد أركان الإسلام؟","5","4","6","7"],
+["أي حيوان يُلقَّب بسفينة الصحراء؟","الجمل","الحصان","الفيل","الزرافة"],
+["ما أكبر كوكب في المجموعة الشمسية؟","المشتري","زحل","الأرض","المريخ"],
+["ما عاصمة اليابان؟","طوكيو","كيوتو","أوساكا","سيول"],
+["من هو مؤسس المملكة العربية السعودية؟","الملك عبدالعزيز آل سعود","الملك فيصل","الملك فهد","الملك سعود"],
+["ما الرمز الكيميائي للذهب؟","Au","Ag","Gd","Go"],
+["أي منتخب فاز بكأس العالم لكرة القدم 2022؟","الأرجنتين","فرنسا","البرازيل","كرواتيا"],
+["ما أطول نهر في العالم بحسب أشهر القياسات؟","النيل","الأمازون","الفرات","المسيسيبي"],
+["في أي عام ميلادي كانت الهجرة النبوية؟","622م","610م","632م","570م"],
+["من مخترع الهاتف؟","ألكسندر غراهام بيل","توماس إديسون","نيكولا تسلا","غوغليلمو ماركوني"],
+["ما أصغر دولة في العالم من حيث المساحة؟","الفاتيكان","موناكو","سان مارينو","ليختنشتاين"],
+["كم عدد العظام في جسم الإنسان البالغ؟","206","186","256","300"],
+["من هو مؤلف كتاب «المقدمة»؟","ابن خلدون","ابن سينا","ابن بطوطة","الفارابي"],
+["ما أعمق نقطة معروفة في محيطات الأرض؟","خندق ماريانا","خندق بورتوريكو","خندق تونغا","خندق جاوة"]
+];
+let cur,sel,locked,lives,ord,hidden;
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('ar-EG');
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0)}
+function startGame(){cur=0;lives={a:1,b:1,c:1};['l5050','lAud','lTel'].forEach(i=>$(i).classList.remove('used'));show('s-game');render()}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function render(){
+  sel=null;locked=false;hidden=[];
+  const q=Q[cur];
+  ord=shuffle([0,1,2,3]); // ord[i]= فهرس الخيار الأصلي (0 = الصحيح)
+  $('qn').textContent='السؤال '+fmt(cur+1)+' من ١٥';
+  $('prize').textContent=fmt(PRIZES[cur]);
+  $('qtext').textContent=q[0];
+  const box=$('answers');box.innerHTML='';
+  ord.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='ans';b.id='a'+i;
+    b.innerHTML='<b>'+'أبجد'[i]+':</b>'+q[1+o];
+    b.onclick=()=>pick(i);box.appendChild(b)});
+  $('lock').style.display='none';
+  drawLadder();
+}
+function drawLadder(){
+  const L=$('ladder');L.innerHTML='';
+  for(let i=14;i>=0;i--){
+    const d=document.createElement('div');
+    d.className='step'+(SAFE.includes(i)?' safe':'')+(i===cur?' cur':'')+(i<cur?' done':'');
+    d.innerHTML='<span>'+fmt(i+1)+'</span><span>'+fmt(PRIZES[i])+' ريال</span>';L.appendChild(d)}
+}
+function pick(i){
+  if(locked||hidden.includes(i))return;
+  sel=i;document.querySelectorAll('.ans').forEach((b,k)=>b.classList.toggle('sel',k===i));
+  $('lock').style.display='block';
+}
+function lockIn(){
+  if(sel===null||locked)return;locked=true;$('lock').style.display='none';
+  document.querySelectorAll('.ans').forEach(b=>b.disabled=true);
+  const right=ord.indexOf(0);
+  setTimeout(()=>{
+    if(sel===right){
+      $('a'+right).classList.remove('sel');$('a'+right).classList.add('ok');
+      setTimeout(()=>{
+        if(cur===14){end(true,PRIZES[14])}else{cur++;render()}
+      },1300);
+    }else{
+      $('a'+sel).classList.remove('sel');$('a'+sel).classList.add('bad');$('a'+right).classList.add('ok');
+      setTimeout(()=>{
+        let safe=0;for(const s of SAFE)if(cur>s)safe=PRIZES[s];
+        end(false,safe)},1800);
+    }
+  },1000);
+}
+function walkAway(){
+  if(locked)return;
+  end(null,cur>0?PRIZES[cur-1]:0);
+}
+function end(win,amt){
+  show('s-end');
+  $('endIcon').textContent=win===true?'🏆':win===null?'🤝':'😔';
+  $('endTitle').textContent=win===true?'مبروك! أنت المليونير':win===null?'انسحبت بذكاء':'إجابة خاطئة';
+  $('endAmt').textContent=fmt(amt)+' ريال';
+  $('endMsg').textContent=win===true?'أجبت عن جميع الأسئلة الخمسة عشر بشكل صحيح.':win===null?'غادرت بالمبلغ الذي ربحته.':'عدت بآخر محطة آمنة وصلت إليها.';
+}
+function modal(h){$('mbody').innerHTML=h;$('modal').classList.add('on')}
+function closeModal(){$('modal').classList.remove('on')}
+function life5050(){
+  if(!lives.a||locked)return;lives.a=0;$('l5050').classList.add('used');
+  const right=ord.indexOf(0);
+  const wrongs=[0,1,2,3].filter(i=>i!==right);shuffle(wrongs);
+  hidden=wrongs.slice(0,2);
+  hidden.forEach(i=>{$('a'+i).classList.add('hide');$('a'+i).classList.remove('sel')});
+  if(hidden.includes(sel)){sel=null;$('lock').style.display='none'}
+}
+function lifeAud(){
+  if(!lives.b||locked)return;lives.b=0;$('lAud').classList.add('used');
+  const right=ord.indexOf(0);
+  // الدقة تقل مع صعوبة السؤال
+  const acc=Math.max(.35,.9-cur*.045);
+  let v=[0,0,0,0];const open=[0,1,2,3].filter(i=>!hidden.includes(i));
+  let rem=100;const rv=Math.round(acc*100*(.85+Math.random()*.3));
+  const r=Math.min(rv,95);v[right]=r;rem-=r;
+  const others=open.filter(i=>i!==right);
+  others.forEach((i,k)=>{const t=k===others.length-1?rem:Math.round(rem*Math.random()*.7);v[i]=t;rem-=t});
+  if(rem>0&&others.length)v[others[0]]+=rem;
+  let h='<h3 style="color:#ffd24a;margin:0">رأي الجمهور</h3><div class="bars">';
+  for(let i=0;i<4;i++)h+='<div class="bar" style="height:'+Math.max(14,v[i]*1.3)+'px">'+(open.includes(i)?v[i]+'%':'')+'</div>';
+  h+='</div><div class="lbls">'+'أبجد'.split('').map(c=>'<span>'+c+'</span>').join('')+'</div>';
+  modal(h);
+}
+function lifeTel(){
+  if(!lives.c||locked)return;lives.c=0;$('lTel').classList.add('used');
+  const right=ord.indexOf(0);
+  const open=[0,1,2,3].filter(i=>!hidden.includes(i));
+  const sure=Math.random()<Math.max(.4,.95-cur*.05);
+  const pickI=sure?right:shuffle(open.filter(i=>i!==right))[0]??right;
+  const L='أبجد'[pickI];
+  const conf=sure?(cur<8?'متأكد تمامًا':'أميل لها بقوة'):'غير متأكد لكن أظنها';
+  modal('<h3 style="color:#ffd24a;margin:0">اتصال بصديق</h3><p style="line-height:1.9">«أهلًا! هذا السؤال... '+conf+' أن الإجابة هي <b style="color:#ffd24a;font-size:20px">'+L+'</b>.»</p>');
+}
+</script>
 </body>
 </html>
