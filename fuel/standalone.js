@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "83";
+var VERSION = "84";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "fuel";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1784,7 +1784,7 @@ msPush();
     "#v3-add .x,#v3-det .x{margin-top:12px;width:100%;font:inherit;font-weight:600;color:var(--i);background:var(--s);border:1px solid var(--l);border-radius:14px;padding:13px;cursor:pointer}#v3-det .pr{margin-top:12px;width:100%;font:inherit;font-weight:700;color:#fff;background:var(--a);border:0;border-radius:14px;padding:13px;cursor:pointer}" +
     "#v3-det ul{list-style:none;margin:0;padding:0}#v3-det li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--l)}#v3-det li:last-child{border-bottom:0}#v3-det li span{color:var(--m)}#v3-det li b{font-variant-numeric:tabular-nums;text-align:end}";
   /* خط الملاحظات والسطور الصغيرة: أكبر وعريض */
-  css.textContent += "#v3 .sm,#v3 .ln,#v3 .note,#v3 .tx small,#v3 .st .d{font-size:14.5px;font-weight:700;line-height:1.55}" +
+  css.textContent += "#v3 .mt{white-space:nowrap;font-weight:700;color:var(--m);font-size:14px}#v3 .mt b{font-size:22px;color:var(--i);font-variant-numeric:tabular-nums}#v3 .sm,#v3 .ln,#v3 .note,#v3 .tx small,#v3 .st .d{font-size:14.5px;font-weight:700;line-height:1.55}" +
     "#v3 .st .k,#v3 .st .v span{font-size:14px;font-weight:700}#v3 .mu,#v3 .sub{font-size:15px;font-weight:600}#v3 .chip{font-size:13.5px;font-weight:700}" +
     "#v3 .bars span{font-size:13px;font-weight:700}#v3 .big span{font-weight:700}#v3-det li span,#v3-det p,#v3-add .o small{font-size:14.5px;font-weight:600}";
   document.head.appendChild(css);
@@ -1855,6 +1855,11 @@ msPush();
     var md = "", mc = ""; if (b.total > 0 && a.total > 0){ var pc = Math.round((a.total - b.total) / b.total * 100); md = pc === 0 ? "مثل " + mShort(prevYm(ym)) : (pc < 0 ? "أقل " : "أكثر ") + Math.abs(pc) + "% من " + mShort(prevYm(ym)); mc = pc < 0 ? "g" : pc > 0 ? "w" : ""; } else if (a.n) md = a.n + (a.n === 1 ? " تعبئة" : a.n === 2 ? " تعبئتان" : " تعبئات");
     h += '<div class="g2">' + stat("الاستهلاك", M.kml ? n1(M.kml) : "—", "كم/لتر", kd, kc) + stat("تكلفة الكيلومتر", M.perKm ? n2(M.perKm) : "—", "ريال/كم", M.perKm ? (M.iv.length ? "متوسط كل التعبئات" : "بنزين فقط") : "") + '</div>' +
       '<div class="g2">' + stat("مصروف " + mShort(ym), n0(a.total), "ريال", md, mc) + stat("ممشى " + mShort(ym), a.km != null ? n0(a.km) : "—", "كم", M.daily ? n0(M.daily) + " كم يومياً" : (a.from ? "منذ " + dShort(a.from) : "")) + '</div>';
+    /* التكلفة الإجمالية لكل شهر على حدة (بنزين + صيانة)، من بداية التسجيل، الأحدث أولاً */
+    var mrows = "", mm = ym;
+    for (var gi = 0; gi < 24 && mm >= STAT_START.slice(0,7); gi++, mm = prevYm(mm)){ var mt = M.month(mm);
+      mrows += '<div class="mi"><div class="rw"><span class="tx"><b>' + esc(mName(mm)) + '</b><small>بنزين ' + n0(mt.fuel) + ' · صيانة ' + n0(mt.svc) + '</small></span><span class="mt"><b>' + n0(mt.total) + '</b> ريال</span></div></div>'; }
+    h += '<div class="card"><div class="rw"><b>التكلفة الإجمالية لكل شهر</b><span class="mu">بنزين وصيانة</span></div><div>' + mrows + '</div></div>';
     /* التكلفة اليومية: متوسط تراكمي منذ بداية التسجيل = (المسافة × تكلفة الكيلومتر) ÷ عدد الأيام */
     var R = M.run;
     h += stat("التكلفة اليومية للبنزين", R && R.perDay != null ? n1(R.perDay) : "—", "ريال/يوم", R && R.perDay != null ? "كامل مصروفات السيارة: " + n1(R.allDay) + " ريال/يوم" : "تظهر بعد تسجيل قراءتين للعداد ومعرفة الاستهلاك");
