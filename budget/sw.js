@@ -34,7 +34,7 @@ self.addEventListener("push", function(e){
     var title = low ? "البنزين: باقي " + Math.round(st.rem) + " كم" : "سجّل قراءة العداد";
     var body = low ? "اقترب موعد التعبئة، وسجّل قراءة العداد." : "مرّت أكثر من 6 ساعات على آخر قراءة للعداد.";
     var jobs = [self.registration.showNotification(title, {body:body, tag:"fuel-odo", icon:"icon-192.png", dir:"rtl", lang:"ar"})];
-    try { if (self.navigator && self.navigator.setAppBadge) jobs.push(low ? self.navigator.setAppBadge(Math.max(1, Math.round(st.rem))) : self.navigator.setAppBadge()); } catch(x){}
+    try { if (self.navigator && self.navigator.setAppBadge) jobs.push(self.navigator.setAppBadge(low ? Math.max(1, Math.round(st.rem)) : 1)); } catch(x){}
     return Promise.all(jobs.map(function(p){ return Promise.resolve(p).catch(function(){}); }));
   }));
 });

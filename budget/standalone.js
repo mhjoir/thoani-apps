@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "88";
+var VERSION = "89";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "budget";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1947,7 +1947,7 @@ msPush();
     if (!badgeOk()) return;
     try {
       if (rem != null && rem < BADGE_AT) navigator.setAppBadge(Math.max(1, Math.round(rem))).catch(function(){});
-      else if (late) navigator.setAppBadge().catch(function(){});
+      else if (late) navigator.setAppBadge(1).catch(function(){});   /* الآيفون لا يرسم الشارة بلا رقم، فتظهر دائرة حمراء فيها 1 */
       else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){});
     } catch(e){}
   }
