@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "85";
+var VERSION = "86";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "fuel";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1859,13 +1859,15 @@ msPush();
     var mrows = "", mm = ym;
     for (var gi = 0; gi < 24 && mm >= STAT_START.slice(0,7); gi++, mm = prevYm(mm)){ var mt = M.month(mm);
       mrows += '<div class="mi"><div class="rw"><span class="tx"><b>' + esc(mName(mm)) + '</b><small>بنزين ' + n0(mt.fuel) + ' · صيانة ' + n0(mt.svc) + '</small></span><span class="mt"><b>' + n0(mt.total) + '</b> ريال</span></div></div>'; }
-    h += '<div class="card"><div class="rw"><b>التكلفة الإجمالية لكل شهر</b><span class="mu">بنزين وصيانة</span></div><div>' + mrows + '</div></div>';
+    var monthCard = '<div class="card"><div class="rw"><b>التكلفة الإجمالية لكل شهر</b><span class="mu">بنزين وصيانة</span></div><div>' + mrows + '</div></div>';
     /* التكلفة اليومية: متوسط تراكمي منذ بداية التسجيل = (المسافة × تكلفة الكيلومتر) ÷ عدد الأيام */
     var R = M.run;
     h += stat("التكلفة اليومية للبنزين", R && R.perDay != null ? n1(R.perDay) : "—", "ريال/يوم", R && R.perDay != null ? "كامل مصروفات السيارة: " + n1(R.allDay) + " ريال/يوم" : "تظهر بعد تسجيل قراءتين للعداد ومعرفة الاستهلاك");
+    h += monthCard;
     var nxt = M.items.filter(function(o){ return o.last && o.st !== "none"; }).sort(function(x, y){ return (x.estDays == null ? 1e9 : x.estDays) - (y.estDays == null ? 1e9 : y.estDays); })[0];
     if (nxt){ var w = nxt.st !== "ok"; h += '<button type="button" class="card" data-go="mnt"><div class="rw"><span class="sq' + (w ? " w" : "") + '">' + ico(I.tool, 20) + '</span><span class="tx"><b>' + esc(nxt.name) + '</b><small>' + esc(mntSub(nxt).split(" · ").slice(0, 2).join(" · ")) + '</small>' + odoLine(nxt, M) + '</span>' + ico(I.chev, 18) + '</div><div class="pb' + (w ? " w" : " g") + '"><i data-w="' + nxt.pct + '"></i></div></button>'; }
-    if (badgeOk() && badgePerm() === "default") tail += '<button type="button" class="btn" data-badge="1">إظهار الرقم على أيقونة التطبيق عند 50 كم فأقل</button>';
+    if (pushOk() && !lsGet("fuel-push-ep")) tail += '<button type="button" class="btn" data-push="1">تفعيل التنبيهات: البنزين عند 50 كم، والعداد بعد 10 ساعات</button>' + (pushMsg ? '<p class="note">' + esc(pushMsg) + '</p>' : '');
+    else if (!pushOk() && badgeOk() && badgePerm() === "default") tail += '<button type="button" class="btn" data-badge="1">إظهار الرقم على أيقونة التطبيق عند 50 كم فأقل</button>';
     if (lsGet("masroof-v1")) tail += '<button type="button" class="btn" data-exp="1">مصروف البيت: بياناتك محفوظة · فتح</button>';
     /* ملاحظة آخر تعبئة صارت داخل بطاقة التعبئة القادمة */
     return h + tail;
@@ -1925,14 +1927,55 @@ msPush();
   var BADGE_AT = 51;
   function badgeOk(){ return typeof navigator.setAppBadge === "function"; }
   function badgePerm(){ try { return typeof Notification !== "undefined" ? Notification.permission : "none"; } catch(e){ return "none"; } }
+  /* تنبيه العداد: إذا مرّت 10 ساعات بلا قراءة تظهر علامة على الأيقونة ويصل إشعار من الخادم.
+     الأولوية: عند 50 كم فأقل يظهر رقم البنزين، وفيما عدا ذلك علامة العداد. */
+  var ODO_HOURS = 10, STATE_CACHE = "fuelstate-v1";
+  function lsPut(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function lastOdoMs(M){
+    var t = 0, add = function(x){ var v = Date.parse(String(x || "")); if (isFinite(v) && v > t && v <= Date.now() + 6e4) t = v; };
+    if (M.car){ add(M.car.odoAt); (M.car.odoLog || []).forEach(function(q){ add(q.t); }); }
+    M.allFills.forEach(function(f){ if (num(f.odo) != null) add(f.ts); });
+    return t;
+  }
   function badge(M){
+    var nx = M.next, rem = nx && nx.range ? nx.rem : null, last = lastOdoMs(M), late = last > 0 && Date.now() - last > ODO_HOURS * 36e5;
+    /* حالة مختصرة يقرؤها عامل الخدمة عند وصول الإشعار (لا تغادر الجهاز) */
+    try { if (window.caches) caches.open(STATE_CACHE).then(function(c){ return c.put("./__state", new Response(JSON.stringify({rem:rem, odoAt:last, at:Date.now()}), {headers:{"Content-Type":"application/json"}})); }).catch(function(){}); } catch(e){}
+    pushDue(last);
     if (!badgeOk()) return;
     try {
-      var nx = M.next;
-      if (nx && nx.range && nx.rem < BADGE_AT) navigator.setAppBadge(Math.max(1, Math.round(nx.rem))).catch(function(){});
+      if (rem != null && rem < BADGE_AT) navigator.setAppBadge(Math.max(1, Math.round(rem))).catch(function(){});
+      else if (late) navigator.setAppBadge().catch(function(){});
       else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){});
     } catch(e){}
   }
+  /* الاشتراك في إشعارات الخادم: يُرسَل للخادم عنوان الإشعار وموعد التنبيه القادم فقط */
+  function pushOk(){ try { return "PushManager" in window && "serviceWorker" in navigator && typeof Notification !== "undefined"; } catch(e){ return false; } }
+  function pushPost(a, body){ return fetch("push.php?a=" + a, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body), cache:"no-store"}).then(function(r){ return r.ok; }); }
+  function pushDue(last){
+    var ep = lsGet("fuel-push-ep"); if (!ep || !last) return;
+    var due = Math.floor(last / 1000) + ODO_HOURS * 3600;
+    if (String(due) === lsGet("fuel-push-due")) return;
+    pushPost("due", {endpoint:ep, due:due}).then(function(ok){ if (ok) lsPut("fuel-push-due", String(due)); }).catch(function(){});
+  }
+  function b64ToU8(b){ var p = "=".repeat((4 - b.length % 4) % 4), raw = atob((b + p).replace(/-/g, "+").replace(/_/g, "/")), u = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); return u; }
+  var pushMsg = "";
+  function pushOn(){
+    pushMsg = "جارٍ التفعيل…"; draw();
+    var perm; try { perm = Notification.requestPermission(); } catch(e){ perm = Promise.reject(e); }
+    Promise.resolve(perm).then(function(p){
+      if (p !== "granted") throw new Error("لم يُسمح بالإشعارات. فعّلها من إعدادات الآيفون ثم الإشعارات ثم دفتر البنزين.");
+      return Promise.all([navigator.serviceWorker.ready, fetch("push.php?a=key", {cache:"no-store"}).then(function(r){ return r.json(); })]);
+    }).then(function(x){
+      return x[0].pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64ToU8(x[1].key)});
+    }).then(function(sub){
+      lsPut("fuel-push-ep", sub.endpoint); lsPut("fuel-push-due", ""); pushMsg = ""; draw();
+    }).catch(function(e){ pushMsg = "تعذّر التفعيل: " + (e && e.message ? e.message : "خطأ غير معروف"); draw(); });
+  }
+  /* إن أُلغي الاشتراك من النظام يعود زر التفعيل */
+  try { if (pushOk() && lsGet("fuel-push-ep")) navigator.serviceWorker.ready.then(function(r){ return r.pushManager.getSubscription(); }).then(function(sub){
+    if (!sub){ lsPut("fuel-push-ep", ""); lsPut("fuel-push-due", ""); } else if (sub.endpoint !== lsGet("fuel-push-ep")){ lsPut("fuel-push-ep", sub.endpoint); lsPut("fuel-push-due", ""); }
+  }).catch(function(){}); } catch(e){}
   var lastM = null;
   function draw(){
     var M = lastM = model(); badge(M);
@@ -1960,6 +2003,7 @@ msPush();
     var b = ev.target.closest("button"); if (!b) return; var M = lastM || model();
     if (b.dataset.set){ S.show("car"); return; }
     if (b.dataset.exp){ S.show("exp"); return; }
+    if (b.dataset.push){ pushOn(); return; }
     if (b.dataset.badge){ try { var pr = Notification.requestPermission(function(){ draw(); }); if (pr && pr.then) pr.then(function(){ draw(); }, function(){}); } catch(e){} return; }
     if (b.dataset.add){ doAdd(b.dataset.add); return; }
     if (b.dataset.go){ go(b.dataset.go); return; }

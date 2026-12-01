@@ -25,3 +25,23 @@ self.addEventListener("fetch", function(e){
     })
   );
 });
+
+/* تنبيه العداد: الخادم يرسل إشعاراً بلا محتوى، والنص يُحدَّد هنا من الحالة المحفوظة على الجهاز.
+   الأولوية: عند 50 كم فأقل تنبيه البنزين ورقمه على الأيقونة، وفيما عدا ذلك تنبيه تسجيل العداد. */
+self.addEventListener("push", function(e){
+  e.waitUntil(caches.open("fuelstate-v1").then(function(c){ return c.match("./__state"); }).then(function(r){ return r ? r.json() : null; }).catch(function(){ return null; }).then(function(st){
+    var low = st && st.rem != null && st.rem <= 50;
+    var title = low ? "البنزين: باقي " + Math.round(st.rem) + " كم" : "سجّل قراءة العداد";
+    var body = low ? "اقترب موعد التعبئة، وسجّل قراءة العداد." : "مرّت أكثر من 10 ساعات على آخر قراءة للعداد.";
+    var jobs = [self.registration.showNotification(title, {body:body, tag:"fuel-odo", icon:"icon-192.png", dir:"rtl", lang:"ar"})];
+    try { if (self.navigator && self.navigator.setAppBadge) jobs.push(low ? self.navigator.setAppBadge(Math.max(1, Math.round(st.rem))) : self.navigator.setAppBadge()); } catch(x){}
+    return Promise.all(jobs.map(function(p){ return Promise.resolve(p).catch(function(){}); }));
+  }));
+});
+self.addEventListener("notificationclick", function(e){
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:"window", includeUncontrolled:true}).then(function(list){
+    for (var i = 0; i < list.length; i++) if ("focus" in list[i]) return list[i].focus();
+    return self.clients.openWindow ? self.clients.openWindow("./") : null;
+  }));
+});
