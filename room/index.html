@@ -22,7 +22,7 @@ button.on{background:#1f5fa8;color:#fff;border-color:#1f5fa8}
 <div class="top">
   <h1>الغرفة الكاملة بحنيتها الداخلية — 3D</h1>
   <div id="opts" style="display:flex;flex-direction:column;gap:7px">
-  <div class="row" id="wardw"><span class="lab">الدولاب:</span><button data-w="top" class="on">الجدار العلوي 4.10</button><button data-w="right">الجدار الأيمن 3.80</button><button data-w="w260">الجدار 2.60</button></div>
+  <div class="row" id="wardw"><span class="lab">الدولاب:</span><button data-w="top">الجدار العلوي 4.10</button><button data-w="right" class="on">الجدار الأيمن 3.80</button><button data-w="w260">الجدار 2.60</button></div>
   <div class="row" id="acw"><span class="lab">المكيف:</span><button data-c="w260" class="on">جدار 2.60</button><button data-c="right">الأيمن 3.80</button><button data-c="top">العلوي 4.10</button><button data-c="bottom">السفلي</button></div>
   <div class="row" id="styles"><button data-s="0" class="on">دولاب مقسّم</button><button data-s="1">بيج + بلوط</button><button data-s="2">أبيض + رمادي</button><button data-s="3">مفتوح برفوف</button><button data-s="4">بدون دولاب</button></div>
   <div class="row" id="alc"><span class="lab">الحنية:</span><button data-a="0" class="on">خزانة مغلقة</button><button data-a="1">خزانة مفتوحة</button><button data-a="2">ركن مكتب</button><button data-a="3">ركن تسريحة</button><button data-a="4">فارغة</button></div>
@@ -40,7 +40,7 @@ button.on{background:#1f5fa8;color:#fff;border-color:#1f5fa8}
     <button id="rot">دوران</button><button id="tg">إخفاء الخيارات</button>
   </div>
 </div>
-<div class="bot">غرفة تخزين على شكل L · ارتفاع 3.00 م · خزائن مغلقة من الأرض للسقف على جدار 4.10 م (عمق 60 سم) بالأبيض والرمادي الدافئ، تتصل بسلاسة بحنية الركن 117×183 سم برفوف ثقيلة عميقة للفرش والبطانيات · مكيف على الجدار الأيسر قرب الباب · إنارة سقفية غاطسة</div>
+<div class="bot">غرفة تخزين على شكل L · ارتفاع 3.00 م · خزائن مغلقة من الأرض للسقف على جدار 4.10 م (عمق 60 سم) بالأبيض والرمادي الدافئ، تتصل بسلاسة بحنية الركن 117×183 سم برفوف ثقيلة عميقة للفرش والبطانيات · الباب على الجدار العلوي ملاصق للركن والشباك مقابله · إنارة سقفية غاطسة</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -165,9 +165,13 @@ function buildWd(v){
 
 // ===== مكيف سبليت مرتفع + مفاتيح داكنة على الجدار 2.60 =====
 // ===== الباب الخشبي في الجدار السفلي (بين جدار 1.40 وجدار 0.83) =====
-B(shell,.70,2.1,.05,mat(0x6e4325,.5),2.92,0,3.77);
-B(shell,.06,2.14,.07,whiteM,2.54,0,3.765);B(shell,.06,2.14,.07,whiteM,3.30,0,3.765);B(shell,.82,.06,.07,whiteM,2.92,2.1,3.765);
-const hd=B(shell,.18,.04,.05,0xc9ccd1,3.15,1.05,3.72);hd.material=mat(0xc9ccd1,.25,.9);
+B(shell,.70,2.1,.05,mat(0x6e4325,.5),3.70,0,.025);
+B(shell,.06,2.14,.07,whiteM,3.32,0,.035);B(shell,.06,2.14,.07,whiteM,4.08,0,.035);B(shell,.82,.06,.07,whiteM,3.70,2.1,.035);
+const hd=B(shell,.18,.04,.05,0xc9ccd1,3.45,1.05,.08);hd.material=mat(0xc9ccd1,.25,.9);
+// الشباك في الجدار السفلي مقابل الباب
+B(shell,1.30,1.30,.05,0xf4f6f8,3.50,.95,3.775);
+B(shell,1.20,1.20,.03,0xcfe6f5,3.50,1.0,3.765).material=new THREE.MeshBasicMaterial({color:0xcfe6f5});
+B(shell,.04,1.20,.04,whiteM,3.50,1.0,3.75);B(shell,1.20,.04,.04,whiteM,3.50,1.58,3.75);
 
 // ===== خزانة التجويف (x 0→1.17 ، z 0→1.20) — أبوابها على المستوى x=1.17 =====
 const closet=new THREE.Group();scene.add(closet);
@@ -209,7 +213,7 @@ function view(p,t,fov=45){camera.position.set(...p);controls.target.set(...t);ca
 const bt=id=>document.getElementById(id), sel=id=>{document.querySelectorAll('#v1,#v2,#v3,#v4').forEach(b=>b.classList.toggle('on',b.id===id))};
 bt('v1').onclick=()=>{sel('v1');view([7.6,7.4,9.8],[2.05,1.1,1.9])};
 bt('v2').onclick=()=>{sel('v2');view([2.05,12.5,1.92],[2.05,0,1.9])};
-bt('v3').onclick=()=>{sel('v3');view([2.9,1.55,3.5],[1.9,1.2,.4],72)};
+bt('v3').onclick=()=>{sel('v3');view([3.7,1.55,.35],[2.3,1.2,2.8],72)};
 bt('v4').onclick=()=>{sel('v4');view([2.3,1.5,.6],[.3,1.2,.6],68)};
 function setAlc(m){curA=m;const cl=m<2;closet.visible=cl;dL.visible=dR.visible=cl;setOpen(m===1);buildNook(m);document.querySelectorAll('#alc button').forEach((b,i)=>b.classList.toggle('on',i===m))}
 document.querySelectorAll('#alc button').forEach(b=>b.onclick=()=>setAlc(+b.dataset.a));
@@ -232,12 +236,12 @@ function setFin(i){const f=FIN[i];[[f1,f.a],[f2,f.b]].forEach(([m,t])=>{m.map=t;
 document.querySelectorAll('#fin button').forEach(b=>b.onclick=()=>setFin(+b.dataset.f));
 
 // ===== اختيار جدار الدولاب وجدار المكيف =====
-let curV=0,curA=0,wardWall='top',acWall='w260',note='';
+let curV=0,curA=0,wardWall='right',acWall='w260',note='';
 const WF={top:{pos:[0,0,0],rot:0},right:{pos:[4.10,0,0],rot:-Math.PI/2},w260:{pos:[1.17,0,3.80],rot:Math.PI/2},bottom:{pos:[4.10,0,3.80],rot:Math.PI}};
 const WN={top:'العلوي 4.10',right:'الأيمن 3.80',w260:'جدار 2.60',bottom:'السفلي'};
 function placeWd(){
-  if(wardWall==='top'){wd.position.set(1.80,0,0);wd.rotation.y=0;wd.scale.x=2.30/L}
-  else if(wardWall==='right'){wd.position.set(4.10,0,0);wd.rotation.y=-Math.PI/2;wd.scale.x=3.80/L}
+  if(wardWall==='top'){wd.position.set(1.80,0,0);wd.rotation.y=0;wd.scale.x=1.45/L}
+  else if(wardWall==='right'){wd.position.set(4.10,0,.80);wd.rotation.y=-Math.PI/2;wd.scale.x=3.00/L}
   else{wd.position.set(1.17,0,3.80);wd.rotation.y=Math.PI/2;wd.scale.x=2.60/L}}
 let acG=null;
 function placeAC(){
