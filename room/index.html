@@ -24,7 +24,7 @@ button.on{background:#1f5fa8;color:#fff;border-color:#1f5fa8}
   <div id="opts" style="display:flex;flex-direction:column;gap:7px">
   <div class="row" id="wardw"><span class="lab">الدولاب:</span><button data-w="top">الجدار العلوي 4.10</button><button data-w="right" class="on">الجدار الأيمن 3.80</button><button data-w="w260">الجدار 2.60</button></div>
   <div class="row" id="acw"><span class="lab">المكيف:</span><button data-c="w260" class="on">جدار 2.60</button><button data-c="right">الأيمن 3.80</button><button data-c="top">العلوي 4.10</button><button data-c="bottom">السفلي</button></div>
-  <div class="row" id="styles"><button data-s="0" class="on">دولاب مقسّم</button><button data-s="1">بيج + بلوط</button><button data-s="2">أبيض + رمادي</button><button data-s="3">مفتوح برفوف</button><button data-s="4">بدون دولاب</button></div>
+  <div class="row" id="styles"><button data-s="0">دولاب مقسّم</button><button data-s="1">بيج + بلوط</button><button data-s="2">أبيض + رمادي</button><button data-s="3">مفتوح برفوف</button><button data-s="4" class="on">بدون دولاب</button></div>
   <div class="row" id="alc"><span class="lab">الحنية:</span><button data-a="0" class="on">خزانة مغلقة</button><button data-a="1">خزانة مفتوحة</button><button data-a="2">ركن مكتب</button><button data-a="3">ركن تسريحة</button><button data-a="4">فارغة</button></div>
   <div class="row" id="fin"><button data-f="0" class="on">بلاط بيج لامع</button><button data-f="1">باركيه</button><button data-f="2">رخام أبيض</button><button data-f="3">رمادي</button></div>
   </div>
@@ -241,7 +241,7 @@ const WF={top:{pos:[0,0,0],rot:0},right:{pos:[4.10,0,0],rot:-Math.PI/2},w260:{po
 const WN={top:'العلوي 4.10',right:'الأيمن 3.80',w260:'جدار 2.60',bottom:'السفلي'};
 function placeWd(){
   if(wardWall==='top'){wd.position.set(1.80,0,0);wd.rotation.y=0;wd.scale.x=1.45/L}
-  else if(wardWall==='right'){wd.position.set(4.10,0,.80);wd.rotation.y=-Math.PI/2;wd.scale.x=3.00/L}
+  else if(wardWall==='right'){wd.position.set(4.10,0,.80);wd.rotation.y=-Math.PI/2;wd.scale.x=2.30/L}
   else{wd.position.set(1.17,0,3.80);wd.rotation.y=Math.PI/2;wd.scale.x=2.60/L}}
 let acG=null;
 function placeAC(){
@@ -256,7 +256,7 @@ function resolve(src){
   if(src==='ward'){const n=['w260','right','top','bottom'].find(w=>w!==wardWall);note='نُقل المكيف إلى الجدار '+WN[n]+' لأن الدولاب يشغل الجدار.';acWall=n}
   else{const n=['top','right','w260'].find(w=>w!==acWall);note='نُقل الدولاب إلى الجدار '+WN[n]+' لأن المكيف على جدار الدولاب.';wardWall=n}}
 function refreshText(){
-  document.querySelector('.bot').textContent=TXT[curV]+' · الدولاب على الجدار '+WN[wardWall]+' والمكيف على الجدار '+WN[acWall]+' · غرفة L: 4.10 × 3.80 م · التجويف 1.17 × 1.20 · ارتفاع 3.00 م'+(note?' · '+note:'')}
+  document.querySelector('.bot').textContent=TXT[curV]+(curV===4?' · بدون دولاب (اختر دولابًا من الخيارات)':' · الدولاب على الجدار '+WN[wardWall])+' · المكيف على الجدار '+WN[acWall]+' · غرفة L: 4.10 × 3.80 م · التجويف 1.17 × 1.20 · ارتفاع 3.00 م'+(note?' · '+note:'')}
 function applyWalls(){placeWd();placeAC();
   document.querySelectorAll('#wardw button').forEach(b=>b.classList.toggle('on',b.dataset.w===wardWall));
   document.querySelectorAll('#acw button').forEach(b=>b.classList.toggle('on',b.dataset.c===acWall));
@@ -294,7 +294,7 @@ function buildNook(m){
     B(nook,.2,.04,.5,whiteM,.12,1.0,.9);
     const lt=new THREE.PointLight(0xffe3b0,.7,2.5);lt.position.set(.5,1.6,.6);nook.add(lt)
   }}
-setStyle(0);setAlc(0);applyWalls();
+setStyle(4);setAlc(4);applyWalls();
 view([7.6,7.4,9.8],[2.05,1.1,1.9]);
 
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
