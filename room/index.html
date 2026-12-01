@@ -80,41 +80,37 @@ const beigeM=mat(0xd9c9b0,.92);
 const glassM=new THREE.MeshStandardMaterial({color:0xf6f8f8,roughness:.5,transparent:true,opacity:.72});
 const whiteM=mat(0xffffff,.6), alumM=mat(0x8b8f94,.35,.9), darkM=mat(0x2b2b2d,.5);
 
-// ===== الأرضية والجدران والسقف =====
-const f1=floorMat.clone();f1.map=tile.clone();f1.map.repeat.set(L/1.2,RD/1.2);f1.map.needsUpdate=true;
-const f2=floorMat.clone();f2.map=tile.clone();f2.map.repeat.set(1.17/1.2,1.83/1.2);f2.map.needsUpdate=true;
-plane(L,RD,f1,[L/2,0,RD/2],[0,1,0]);
-plane(L,RD,ceilM,[L/2,H,RD/2],[0,-1,0]);
-plane(L,H,wallM,[L/2,H/2,0],[0,0,1]);                  // الجدار العلوي 410 (الباب + الدولاب)
-plane(L,H,wallM,[L/2,H/2,RD],[0,0,-1]);                // جدار الشباك 410
-plane(RD,H,wallM,[0,H/2,RD/2],[1,0,0]);                // الجدار الأيسر: 260 + 117
-plane(RD,H,wallM,[L,H/2,RD/2],[-1,0,0]);               // الجدار الأيمن 380
-// الجدار الفاصل الداخلي (260 سم) الذي يعزل الحنية السفلية اليسرى
-
+// ===== الأرضية والجدران والسقف — غرفة على شكل L =====
+// المحيط (م): (0,0)→(4.10,0)→(4.10,3.80)→(1.17,3.80)→(1.17,1.20)→(0,1.20)→(0,0)
+const f1=floorMat.clone();f1.map=tile.clone();f1.map.repeat.set(1/1.2,1/1.2);f1.map.needsUpdate=true;
+const f2=floorMat.clone();f2.map=tile.clone();
+const PTS=[[0,0],[4.10,0],[4.10,3.80],[1.17,3.80],[1.17,1.20],[0,1.20]];
+const fShape=new THREE.Shape(PTS.map(p=>new THREE.Vector2(p[0],-p[1])));
+const fg=new THREE.ShapeGeometry(fShape);fg.rotateX(-Math.PI/2);
+const floorMesh=new THREE.Mesh(fg,f1);floorMesh.receiveShadow=true;scene.add(floorMesh);
+const cShape=new THREE.Shape(PTS.map(p=>new THREE.Vector2(p[0],p[1])));
+const cg=new THREE.ShapeGeometry(cShape);cg.rotateX(Math.PI/2);
+const ceilMesh=new THREE.Mesh(cg,ceilM);ceilMesh.position.y=H;scene.add(ceilMesh);
+plane(4.10,H,wallM,[2.05,H/2,0],[0,0,1]);              // الجدار العلوي 4.10 (الرئيسي)
+plane(3.80,H,wallM,[4.10,H/2,1.90],[-1,0,0]);          // الجدار الأيمن 3.80
+plane(2.93,H,wallM,[2.635,H/2,3.80],[0,0,-1]);         // الجدار السفلي (1.40 + الباب + 0.83)
+plane(2.60,H,wallM,[1.17,H/2,2.50],[1,0,0]);           // الجدار 2.60 (المكيف)
+plane(1.17,H,wallM,[.585,H/2,1.20],[0,0,-1]);          // جدار التجويف 1.17
+plane(1.20,H,wallM,[0,H/2,.60],[1,0,0]);               // الجدار الأيسر 1.20
 
 // ===== كورنيش أبيض كلاسيكي + بلنث =====
 const shell=new THREE.Group();scene.add(shell);
-B(shell,2.6,H,.1,wallM,1.3,0,2.60);
-function crown(x,z,w,d,ax){ // شريط كورنيش مدرّج
-  [[.12,.06],[.08,.1]].forEach(([s,h],i)=>{
-    const m=B(shell,ax==='x'?w:s,h,ax==='x'?s:d,whiteM,x,H-h-(i?0:0)-(i?.0:.07),z);});
-}
-function crownX(x0,x1,z,dir){ // على جدار موازٍ لـ x ؛ dir=+1 يعني الجدار خلف الشريط في z الأصغر
-  const w=x1-x0,cx=(x0+x1)/2;
-  B(shell,w,.07,.07,whiteM,cx,H-.07,z+dir*.035);B(shell,w,.07,.12,whiteM,cx,H-.14,z+dir*.06);B(shell,w,.05,.17,whiteM,cx,H-.19,z+dir*.085);
-}
-function crownZ(z0,z1,x,dir){
-  const w=z1-z0,cz=(z0+z1)/2;
-  B(shell,.07,.07,w,whiteM,x+dir*.035,H-.07,cz);B(shell,.12,.07,w,whiteM,x+dir*.06,H-.14,cz);B(shell,.17,.05,w,whiteM,x+dir*.085,H-.19,cz);
-}
-crownZ(0,RD,0,+1);crownX(0,L,RD,-1);crownZ(0,RD,L,-1);crownX(0,L,0,+1);
-function baseX(x0,x1,z,dir){B(shell,x1-x0,.1,.02,whiteM,(x0+x1)/2,0,z+dir*.01)}
-function baseZ(z0,z1,x,dir){B(shell,.02,.1,z1-z0,whiteM,x+dir*.01,0,(z0+z1)/2)}
-baseZ(0,RD,0,+1);baseX(0,L,RD,-1);baseZ(0,RD,L,-1);baseX(3.0,L,0,+1);
+const SEG=[[0,0,4.10,0,0,1],[4.10,0,4.10,3.80,-1,0],[4.10,3.80,1.17,3.80,0,-1],[1.17,3.80,1.17,1.20,1,0],[1.17,1.20,0,1.20,0,-1],[0,1.20,0,0,1,0]];
+SEG.forEach(([x1,z1,x2,z2,nx,nz],i)=>{
+  const hor=z1===z2, len=Math.abs(hor?x2-x1:z2-z1), cx=(x1+x2)/2, cz=(z1+z2)/2;
+  [[.07,.07,.07],[.12,.07,.14],[.17,.05,.19]].forEach(([t,h,yy])=>{
+    B(shell,hor?len:t,h,hor?t:len,whiteM,cx+nx*t/2,H-yy,cz+nz*t/2)});
+  if(i!==0)B(shell,hor?len:.02,.1,hor?.02:len,whiteM,cx+nx*.01,0,cz+nz*.01); // بلنث
+});
 
 // ===== الدولاب المدمج على الجدار 4.10 م (عمق 60 سم) — ثلاث حالات =====
 const wd=new THREE.Group();scene.add(wd);
-wd.position.x=0;wd.scale.x=3.0/L;
+wd.position.x=1.17;wd.scale.x=(L-1.17)/L;
 let up=new THREE.Group();
 const stripM=new THREE.MeshBasicMaterial({color:0xffd9a0});
 const whiteDoor=mat(0xf5f4f1,.85),grayDoor=mat(0xa59d93,.85);
@@ -162,86 +158,57 @@ function buildWd(v){
   [dL,dR].forEach(d=>{d.userData.main.material=baseM;d.userData.edge.material=edgeM});
 }
 
-// ===== مكيف سبليت مرتفع + مفاتيح داكنة (الجدار الأيسر 140 سم) =====
-B(shell,.22,.29,.85,0xfdfdfd,.12,2.45,1.9,.35);
-B(shell,.015,.015,.5,0x4ab3ff,.235,2.52,1.9).material=new THREE.MeshBasicMaterial({color:0x7fd0ff});
-// مفاتيح وأفياش داكنة (الأسفل فارغ)
-const gl=B(shell,1.3,1.3,.04,0xcfe6f7,3.3,1.0,RD-.03,.1);gl.material.emissive=new THREE.Color(0x9ec9ee);
-[[3.3-.65,.05,1.3],[3.3+.65,.05,1.3],[3.3,1.35,.05],[3.3,.0,.05]].forEach(()=>0);
-B(shell,.05,1.4,.07,whiteM,2.65,1.0,RD-.05);B(shell,.05,1.4,.07,whiteM,3.95,1.0,RD-.05);B(shell,1.35,.05,.07,whiteM,3.3,2.3,RD-.05);B(shell,1.35,.05,.07,whiteM,3.3,.97,RD-.05);B(shell,.04,1.3,.06,whiteM,3.3,1.0,RD-.05);
-const sw=[[1.2,1.75],[1.2,1.9],[1.2,2.05],[1.2,2.2]];
-sw.forEach(([y,z],i)=>B(shell,.02,.08,.08,0x2a2a2c,.01,y,z));
+// ===== مكيف سبليت مرتفع + مفاتيح داكنة على الجدار 2.60 =====
+B(shell,.22,.29,.85,0xfdfdfd,1.29,2.45,2.85,.35).rotation.y=0;
+B(shell,.015,.015,.5,0x4ab3ff,1.405,2.52,2.85).material=new THREE.MeshBasicMaterial({color:0x7fd0ff});
+[[1.2,2.7],[1.2,2.85],[1.2,3.0],[1.2,3.15]].forEach(([y,z])=>B(shell,.02,.08,.08,0x2a2a2c,1.18,y,z));
+// ===== الباب الخشبي في الجدار السفلي (بين جدار 1.40 وجدار 0.83) =====
+B(shell,.70,2.1,.05,mat(0x6e4325,.5),2.92,0,3.77);
+B(shell,.06,2.14,.07,whiteM,2.54,0,3.765);B(shell,.06,2.14,.07,whiteM,3.30,0,3.765);B(shell,.82,.06,.07,whiteM,2.92,2.1,3.765);
+const hd=B(shell,.18,.04,.05,0xc9ccd1,3.15,1.05,3.72);hd.material=mat(0xc9ccd1,.25,.9);
 
-// ===== الباب الخشبي (الجدار الأمامي بجوار الجدار الأيسر) =====
-B(shell,.04,2.1,.94,mat(0x6e4325,.5),.0+.02,0,0).visible=false;
-B(shell,.94,2.1,.05,mat(0x6e4325,.5),3.55,0,.03);
-B(shell,.06,2.14,.07,whiteM,3.05,0,.035);B(shell,.06,2.14,.07,whiteM,4.05,0,.035);B(shell,1.06,.06,.07,whiteM,3.55,2.1,.035);
-const hd=B(shell,.18,.04,.05,0xc9ccd1,3.2,1.05,.08);hd.material=mat(0xc9ccd1,.25,.9);
-
-// ===== خزانة الحنية الأرضية-السقفية =====
-const root=new THREE.Group();root.rotation.y=-Math.PI/2;root.position.set(3.23,0,-0.33);scene.add(root);
-const closet=new THREE.Group();root.add(closet);
+// ===== خزانة التجويف (x 0→1.17 ، z 0→1.20) — أبوابها على المستوى x=1.17 =====
+const closet=new THREE.Group();scene.add(closet);
 const shelfM=mat(0x4b4e52,.5,.6);
 const lv=[.10,.70,1.30,1.90,2.40];
-// جوانب وظهر الخزانة (إطار معدني)
-// رفوف خلفية عميقة (عمق 60)
-lv.forEach(y=>{B(closet,1.15,.04,.6,shelfM,(AX0+AX1)/2,y,AZ1-.3)});
-[AX0+.03,AX1-.03].forEach(x=>B(closet,.04,H-.1,.6,shelfM,x,0,AZ1-.3));
-// رفوف جانبية يسار (عمق 45)
-lv.forEach(y=>B(closet,.45,.04,1.05,shelfM,AX0+.225,y,AZ0+.13+.525));
-B(closet,.04,H-.1,1.05,shelfM,AX0+.45,0,AZ0+.65);
-// فرش مطوية
-function mattress(x,y,z,w,d,c){const g=new THREE.Group();B(g,w,.22,d,c,x,y,z);B(g,w+.01,.03,d+.01,0x2f6eb5,x,y+.2,z);return g}
-const cream=0xf1ebe0,rose=0xe8c9cc;
-[[.10,0],[.10,1]].forEach(([y,k])=>{ // مرتبتان مطويتان على الرف السفلي
-  for(let i=0;i<2;i++){const m=mattress(0,0,0,.52,.55,k?rose:cream);m.position.set((AX0+AX1)/2-.28+k*.56,y+.04+i*.24,AZ1-.3);closet.add(m)}});
-[.70].forEach(y=>{for(let i=0;i<2;i++){const m=mattress(0,0,0,.55,.55,0xe5ddcf);m.position.set(AX0+.35+.0,y+.04+i*.24,AZ1-.3);closet.add(m);
-  const n=mattress(0,0,0,.5,.55,0xd2dbe6);n.position.set(AX0+.9,y+.04+i*.24,AZ1-.3);closet.add(n)}});
-// لحف ومفارش مطوية
-const comf=[0xbfd1e6,0xe7d6bf,0xcfe0d2,0xe8c7cf,0xd5cbe0];
-[1.30,1.90].forEach((y,r)=>{for(let c=0;c<2;c++)for(let s=0;s<3;s++)
-  B(closet,.5,.14,.52,comf[(r+c+s)%5],AX0+.35+c*.5+.05,y+.05+s*.15,AZ1-.3)});
-// رفوف جانبية: مخدات ولحف
-lv.slice(0,4).forEach((y,r)=>{for(let s=0;s<3;s++)B(closet,.4,.14,.42,comf[(r*2+s)%5],AX0+.25,y+.05+s*.15,AZ0+.45+(r%2)*.0);
-  for(let s=0;s<2;s++)B(closet,.4,.16,.4,comf[(r+s+2)%5],AX0+.25,y+.05+s*.17,AZ0+.95)});
-// حقائب سفر على الرف العلوي
-[[0x23364f,.62,.42,.27],[0x8d9298,.55,.36,.25],[0xc9b08a,.45,.3,.22],[0x23364f,.38,.26,.2]].forEach(([c,h,w,d],i)=>{
-  const x=AX0+.18+i*.28,y=2.4+.04;
-  B(closet,w,h,d,c,x+(i>1?.12:0),y,AZ1-.3-(i%2)*.0);
-  B(closet,.12,.03,.03,0x222222,x+(i>1?.12:0),y+h,AZ1-.3)});
-// صناديق تخزين منظمة
-[[1.30,0x8a9a8f],[1.90,0xc2a77c]].forEach(([y,c],r)=>{
-  for(let i=0;i<2;i++){B(closet,.34,.28,.5,c,AX0+.37+.01+i*.4+.45,y+.05,AZ1-.3);B(closet,.2,.07,.003,0xffffff,AX0+.37+.01+i*.4+.45,y+.17,AZ1-.3+.252)}});
-[0x8a9a8f,0xc2a77c,0x8a9a8f].forEach((c,i)=>B(closet,.4,.28,.34,c,AX0+.25,2.40+.04,AZ0+.45+i*.4));
-// إضاءة داخلية دافئة
-const cLight=new THREE.PointLight(0xffe0b0,.0,3);cLight.position.set((AX0+AX1)/2,2.6,(AZ0+AZ1)/2);root.add(cLight);
-B(closet,.02,H-.2,.015,stripM,AX0+.045,.1,AZ0+.12);
-// أبواب الخزانة (بيج مطفي، بدون مقابض) مفصلات على الجانبين
-const dw=(AX1-AX0)/2;
-function leaf(hx,dir){const p=new THREE.Group();p.position.set(hx,0,AZ0-.01);root.add(p);
-  const mm=B(p,dw-.006,H-.07,.025,beigeM,dir*(dw/2),.05,0);const ee=B(p,.012,H-.07,.03,oakM,dir*(dw-.01),.05,0);p.userData={target:0,dir,main:mm,edge:ee};return p}
-const dL=leaf(AX0+.003,+1), dR=leaf(AX1-.003,-1);
-// حواف الباب (إطار بالأرضية)
-B(shell,AX1-AX0,H,.01,0xcdbfa6,(AX0+AX1)/2,0,AZ0+.2).visible=false;
+// رفوف خلفية عميقة على الجدار الأيسر (عمق 55 سم)
+lv.forEach(y=>B(closet,.55,.04,1.15,shelfM,.28,y,.60));
+[.03,1.17].forEach(z=>B(closet,.55,H-.1,.04,shelfM,.28,0,z));
+// رفوف جانبية على الجدار العلوي (عمق 40 سم)
+lv.forEach(y=>B(closet,.5,.04,.4,shelfM,.8,y,.22));
+B(closet,.04,H-.1,.4,shelfM,1.05,0,.22);
+const cream=0xf1ebe0,rose=0xe8c9cc,comf=[0xbfd1e6,0xe7d6bf,0xcfe0d2,0xe8c7cf,0xd5cbe0];
+function mattress(w,d,c){const g=new THREE.Group();B(g,w,.22,d,c,0,0,0);B(g,w+.01,.03,d+.01,0x2f6eb5,0,.2,0);return g}
+[[.10,cream,.3],[.10,rose,.9],[.70,0xe5ddcf,.3],[.70,0xd2dbe6,.9]].forEach(([y,c,z])=>{for(let i=0;i<2;i++){const m=mattress(.5,.5,c);m.position.set(.28,y+.04+i*.24,z);closet.add(m)}});
+[1.30,1.90].forEach((y,r)=>{for(let c=0;c<2;c++)for(let s=0;s<3;s++)B(closet,.5,.14,.5,comf[(r+c+s)%5],.28,y+.05+s*.15,.3+c*.55)});
+[[0x23364f,.62,.27,.42],[0x8d9298,.55,.25,.36],[0xc9b08a,.45,.22,.3]].forEach(([c,h,d,w],i)=>{B(closet,d,h,w,c,.28,2.44,.25+i*.4);B(closet,.03,.03,.12,0x222222,.28,2.44+h,.25+i*.4)});
+lv.slice(0,4).forEach((y,r)=>{for(let s=0;s<3;s++)B(closet,.4,.14,.34,comf[(r*2+s)%5],.8,y+.05+s*.15,.22)});
+[[1.30,0x8a9a8f],[1.90,0xc2a77c]].forEach(([y,c])=>{B(closet,.34,.28,.5,c,.8,y+.05,.25);B(closet,.003,.07,.2,0xffffff,.8-.172,y+.17,.25)});
+const cLight=new THREE.PointLight(0xffe0b0,.0,3);cLight.position.set(.55,2.6,.6);closet.add(cLight);
+B(closet,.015,H-.2,.02,stripM,1.12,.1,.05);
+// أبواب الخزانة: ورقتان 60 سم بيج مطفي بدون مقابض، تفتحان نحو الغرفة (شرقًا)
+function leaf(zh,dir){const p=new THREE.Group();p.position.set(1.17,0,zh);scene.add(p);
+  const mm=B(p,.025,H-.07,.6-.006,beigeM,.0125,.05,dir*.3);const ee=B(p,.03,H-.07,.012,oakM,.0125,.05,dir*.59);p.userData={target:0,dir,main:mm,edge:ee};return p}
+const dL=leaf(.005,+1), dR=leaf(1.195,-1);
 let closetOpen=false;function setOpen(o){closetOpen=o;dL.userData.target=o?1.75:0;dR.userData.target=o?-1.75:0;cLight.intensity=o?.8:0}
 
 // ===== إنارة سقفية غاطسة =====
-const spotPositions=[[.8,.4],[2.0,.4],[3.2,.4],[1.0,1.7],[2.4,1.8],[3.4,2.0],[2.2,3.2],[.9,3.2]];
+const spotPositions=[[.6,.6],[2.0,.5],[3.4,.5],[2.4,1.8],[3.5,2.4],[2.4,3.2],[3.5,3.3],[.55,.95]];
 spotPositions.forEach(([x,z],i)=>{
   const d=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.012,24),new THREE.MeshBasicMaterial({color:0xfff4d6}));d.position.set(x,H-.007,z);scene.add(d);
   const r=new THREE.Mesh(new THREE.TorusGeometry(.05,.008,8,24),whiteM);r.rotation.x=Math.PI/2;r.position.set(x,H-.01,z);scene.add(r);
   if(i<6){const s=new THREE.SpotLight(0xfff0d6,.8,6,1.0,.7,1.2);s.position.set(x,H-.02,z);s.target.position.set(x,0,z);scene.add(s,s.target)}
 });
 const warm=new THREE.PointLight(0xffd29a,.45,3.5);warm.position.set(L/2,2.1,.8);scene.add(warm);
-const warm2=new THREE.PointLight(0xffe2b8,.5,4);warm2.position.set((AX0+AX1)/2,2.5,AZ0+.5);scene.add(warm2);
+const warm2=new THREE.PointLight(0xffe2b8,.5,4);warm2.position.set(.6,2.5,.6);scene.add(warm2);
 
 // ===== عناصر تفاعلية =====
 function view(p,t,fov=45){camera.position.set(...p);controls.target.set(...t);camera.fov=fov;camera.updateProjectionMatrix();controls.update()}
 const bt=id=>document.getElementById(id), sel=id=>{document.querySelectorAll('#v1,#v2,#v3,#v4').forEach(b=>b.classList.toggle('on',b.id===id))};
-bt('v1').onclick=()=>{sel('v1');view([7.2,7.0,10.5],[2.05,1.1,1.9])};
+bt('v1').onclick=()=>{sel('v1');view([7.6,7.4,9.8],[2.05,1.1,1.9])};
 bt('v2').onclick=()=>{sel('v2');view([2.05,12.5,1.92],[2.05,0,1.9])};
-bt('v3').onclick=()=>{sel('v3');view([3.6,1.55,.55],[1.6,1.2,3.0],72)};
-bt('v4').onclick=()=>{sel('v4');view([2.45,1.5,3.2],[.9,1.2,3.2],68)};
+bt('v3').onclick=()=>{sel('v3');view([2.9,1.55,3.5],[1.9,1.2,.4],72)};
+bt('v4').onclick=()=>{sel('v4');view([2.3,1.5,.6],[.3,1.2,.6],68)};
 function setAlc(m){setOpen(m>0);closet.visible=m!==2;document.querySelectorAll('#alc button').forEach((b,i)=>b.classList.toggle('on',i===m))}
 document.querySelectorAll('#alc button').forEach(b=>b.onclick=()=>setAlc(+b.dataset.a));
 let upOn=true;bt('up').onclick=()=>{upOn=!upOn;up.visible=upOn;bt('up').textContent=upOn?'إخفاء اللمسات':'إظهار اللمسات';bt('up').classList.toggle('on',!upOn)};
@@ -250,19 +217,19 @@ controls.autoRotateSpeed=1.1;
 const TXT=["الدولاب المقسّم: سفلي 2.20 م بأبواب سحب زجاج مثلج وبلوط + علوي 80 سم بيج مطفي بدون مقابض.","واجهات متصلة من الأرض للسقف بيج دافئ بدون مقابض مع لمسات بلوط.","خزائن مغلقة بيضاء مع لوحات رمادية دافئة.","دولاب مفتوح برفوف بلوط وصناديق وركن للتعليق.","الجدار 4.10 م بدون دولاب."];
 function setStyle(v){buildWd(v);up.visible=upOn;
   document.querySelectorAll('#styles button').forEach((b,k)=>b.classList.toggle('on',k===v));
-  const d=document.querySelector('.bot');d.textContent=TXT[v]+' · الغرفة 410×377 سم · الحنية المعزولة بجدار فاصل 260 سم في الركن (117 × 183) · الباب بالجدار العلوي والشباك بالسفلي · مكيف على الجدار الأيسر · ارتفاع 3.00 م'}
+  const d=document.querySelector('.bot');d.textContent=TXT[v]+' · غرفة على شكل L: 4.10 × 3.80 م · الجدار 2.60 (المكيف) · الباب بين جدار 1.40 وجدار 0.83 · تجويف 1.17 × 1.20 · ارتفاع 3.00 م'}
 document.querySelectorAll('#styles button').forEach(b=>b.onclick=()=>setStyle(+b.dataset.s));
 const tA=f1.map,tB=f2.map;
 function woodT(rx,ry){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');const cols=['#c9a77c','#bf9d70','#d2b189','#c4a276'];
   for(let i=0;i<8;i++){x.fillStyle=cols[i%4];x.fillRect(0,i*64,512,64);for(let j=0;j<4;j++){x.fillStyle='rgba(0,0,0,.08)';x.fillRect((i*97+j*131)%512,i*64,2,64)}x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,i*64,512,2)}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
-const wA=woodT(L/1.2,RD/1.2),wB=woodT(1.17/1.2,1.83/1.2);
+const wA=woodT(1/1.2,1/1.2),wB=woodT(1/1.2,1/1.2);
 const FIN=[{a:tA,b:tB,fc:0xffffff,wc:0xf3efe7},{a:wA,b:wB,fc:0xffffff,wc:0xf4efe6},{a:null,b:null,fc:0xe9e6df,wc:0xffffff},{a:null,b:null,fc:0x8a8d91,wc:0xd7dbe0}];
 function setFin(i){const f=FIN[i];[[f1,f.a],[f2,f.b]].forEach(([m,t])=>{m.map=t;m.color.setHex(f.fc);m.needsUpdate=true});wallM.color.setHex(f.wc);
   document.querySelectorAll('#fin button').forEach((b,k)=>b.classList.toggle('on',k===i))}
 document.querySelectorAll('#fin button').forEach(b=>b.onclick=()=>setFin(+b.dataset.f));
 setStyle(0);setAlc(0);
-view([7.2,7.0,10.5],[2.05,1.1,1.9]);
+view([7.6,7.4,9.8],[2.05,1.1,1.9]);
 
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
