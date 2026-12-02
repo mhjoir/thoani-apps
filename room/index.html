@@ -25,7 +25,7 @@ button.on{background:#1f5fa8;color:#fff;border-color:#1f5fa8}
   <div class="row" id="styles"><span class="lab">الدولاب:</span><button data-s="2">إضافة دولاب</button><button data-s="4" class="on">بدون دولاب</button></div>
   <div class="row" id="wardw"><span class="lab">جدار الدولاب:</span><button data-w="top">الجدار العلوي 4.10</button><button data-w="right" class="on">الجدار الأيمن 3.80</button><button data-w="w260">الجدار 2.60</button></div>
   <div class="row" id="alc"><span class="lab">الحنية:</span><button data-a="0" class="on">خزانة مغلقة</button><button data-a="1">خزانة مفتوحة</button><button data-a="2">ركن مكتب</button><button data-a="3">ركن تسريحة</button><button data-a="4">فارغة</button></div>
-  <div class="row" id="acw"><span class="lab">المكيف:</span><button data-c="w260" class="on">جدار 2.60</button><button data-c="right">الأيمن 3.80</button><button data-c="top">العلوي 4.10</button><button data-c="bottom">السفلي</button></div>
+  <div class="row" id="acw"><span class="lab">المكيف:</span><button data-c="w260">جدار 2.60</button><button data-c="right">الأيمن 3.80</button><button data-c="top">العلوي 4.10</button><button data-c="bottom" class="on">السفلي</button></div>
   </div>
   <div class="row">
     
@@ -158,13 +158,13 @@ function buildWd(v){
 
 // ===== مكيف سبليت مرتفع + مفاتيح داكنة على الجدار 2.60 =====
 // ===== الباب الخشبي في الجدار السفلي (بين جدار 1.40 وجدار 0.83) =====
-B(shell,.70,2.1,.05,mat(0x6e4325,.5),3.70,0,.025);
-B(shell,.06,2.14,.07,whiteM,3.32,0,.035);B(shell,.06,2.14,.07,whiteM,4.08,0,.035);B(shell,.82,.06,.07,whiteM,3.70,2.1,.035);
-const hd=B(shell,.18,.04,.05,0xc9ccd1,3.45,1.05,.08);hd.material=mat(0xc9ccd1,.25,.9);
-// الشباك في الجدار السفلي مقابل الباب
-B(shell,1.30,1.30,.05,0xf4f6f8,3.50,.95,3.775);
-B(shell,1.20,1.20,.03,0xcfe6f5,3.50,1.0,3.765).material=new THREE.MeshBasicMaterial({color:0xcfe6f5});
-B(shell,.04,1.20,.04,whiteM,3.50,1.0,3.75);B(shell,1.20,.04,.04,whiteM,3.50,1.58,3.75);
+B(shell,.70,2.1,.05,mat(0x6e4325,.5),3.50,0,3.775);
+B(shell,.06,2.14,.07,whiteM,3.12,0,3.765);B(shell,.06,2.14,.07,whiteM,3.88,0,3.765);B(shell,.82,.06,.07,whiteM,3.50,2.1,3.765);
+const hd=B(shell,.18,.04,.05,0xc9ccd1,3.25,1.05,3.72);hd.material=mat(0xc9ccd1,.25,.9);
+// الشباك في الجدار العلوي مقابل الباب
+B(shell,1.30,1.30,.05,0xf4f6f8,3.40,.95,.025);
+B(shell,1.20,1.20,.03,0xcfe6f5,3.40,1.0,.035).material=new THREE.MeshBasicMaterial({color:0xcfe6f5});
+B(shell,.04,1.20,.04,whiteM,3.40,1.0,.05);B(shell,1.20,.04,.04,whiteM,3.40,1.58,.05);
 
 // ===== خزانة التجويف (x 0→1.17 ، z 0→1.20) — أبوابها على المستوى x=1.17 =====
 const closet=new THREE.Group();scene.add(closet);
@@ -225,11 +225,11 @@ function setFin(i){const f=FIN[i];[[f1,f.a],[f2,f.b]].forEach(([m,t])=>{m.map=t;
 document.querySelectorAll('#fin button').forEach(b=>b.onclick=()=>setFin(+b.dataset.f));
 
 // ===== اختيار جدار الدولاب وجدار المكيف =====
-let curV=0,curA=0,wardWall='right',acWall='w260',note='';
+let curV=0,curA=0,wardWall='right',acWall='bottom',note='';
 const WF={top:{pos:[0,0,0],rot:0},right:{pos:[4.10,0,0],rot:-Math.PI/2},w260:{pos:[1.17,0,3.80],rot:Math.PI/2},bottom:{pos:[4.10,0,3.80],rot:Math.PI}};
 const WN={top:'العلوي 4.10',right:'الأيمن 3.80',w260:'جدار 2.60',bottom:'السفلي'};
 function placeWd(){
-  if(wardWall==='top'){wd.position.set(1.80,0,0);wd.rotation.y=0;wd.scale.x=1.45/L}
+  if(wardWall==='top'){wd.position.set(1.80,0,0);wd.rotation.y=0;wd.scale.x=.90/L}
   else if(wardWall==='right'){wd.position.set(4.10,0,.80);wd.rotation.y=-Math.PI/2;wd.scale.x=2.30/L}
   else{wd.position.set(1.17,0,3.80);wd.rotation.y=Math.PI/2;wd.scale.x=2.60/L}}
 let acG=null;
