@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار إلكتروني - الرياضيات للصف الرابع الابتدائي (الفصل الأول)</title>
+<style>
+:root{--bg:#f3f7fc;--card:#fff;--ink:#14213d;--mut:#5b6b85;--pri:#1d5fbf;--pri2:#e3eefc;--ok:#1b8a4b;--okbg:#e4f6ec;--bad:#c0392b;--badbg:#fdeaea;--line:#d5e1f1}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1726;--card:#16233a;--ink:#eaf1fb;--mut:#9fb2cf;--pri:#5b9bff;--pri2:#1c3355;--ok:#4cd08a;--okbg:#12362a;--bad:#ff7b6b;--badbg:#3a1d1d;--line:#2a3f60}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}
+.mut{color:var(--mut);font-size:14px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;background:var(--pri);color:#fff;font-weight:700}
+button.sec{background:var(--pri2);color:var(--pri)}
+button:disabled{opacity:.45;cursor:default}
+.bar{height:8px;background:var(--pri2);border-radius:8px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--pri);width:0;transition:width .3s}
+.tag{display:inline-block;background:var(--pri2);color:var(--pri);border-radius:20px;padding:2px 12px;font-size:13px;font-weight:700}
+.q{font-size:19px;font-weight:700;margin:12px 0}
+.opt{display:block;width:100%;text-align:right;background:var(--card);color:var(--ink);border:2px solid var(--line);margin:8px 0;font-weight:500}
+.opt.sel{border-color:var(--pri);background:var(--pri2)}
+input.num{width:100%;font:inherit;font-size:20px;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:center;direction:ltr}
+input.num:focus{outline:none;border-color:var(--pri)}
+table.t{border-collapse:collapse;margin:8px auto;direction:rtl}
+table.t td,table.t th{border:1px solid var(--line);padding:6px 16px;text-align:center}
+table.t th{background:var(--pri2);color:var(--pri)}
+.row{display:flex;gap:10px;justify-content:space-between;margin-top:14px}
+.score{font-size:48px;font-weight:800;color:var(--pri);text-align:center}
+.rv{border-inline-start:5px solid var(--line);padding:8px 12px;margin:10px 0;border-radius:8px}
+.rv.ok{border-color:var(--ok);background:var(--okbg)}
+.rv.no{border-color:var(--bad);background:var(--badbg)}
+.chr{display:flex;justify-content:space-between;font-size:15px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+// بنك الأسئلة: mc = اختيار من متعدد (a = رقم الخيار الصحيح قبل الخلط) ، num = إجابة رقمية
+const Q=[
+{ch:"القيمة المنزلية",t:"num",q:"اكتب بالصيغة القياسية: مئتان وخمسة وأربعون ألفًا وثلاثمئة وسبعة",a:"245307",ex:"245,307"},
+{ch:"القيمة المنزلية",t:"mc",q:"ما القيمة المنزلية للرقم 7 في العدد 3,672,145؟",o:["70,000","7,000","700,000","70"],a:0,ex:"الرقم 7 في خانة عشرات الألوف، فقيمته 70,000"},
+{ch:"القيمة المنزلية",t:"mc",q:"قارن بين العددين: 456,782 ⬜ 456,872",o:["<",">","="],a:0,ex:"نقارن من اليسار: الخانات متساوية حتى الآلاف، وفي المئات 7 < 8، إذن 456,782 < 456,872"},
+{ch:"القيمة المنزلية",t:"mc",q:"رتّب الأعداد من الأكبر إلى الأصغر: 5827 ، 5628 ، 5835 ، 5725",o:["5835 ، 5827 ، 5725 ، 5628","5628 ، 5725 ، 5827 ، 5835","5827 ، 5835 ، 5725 ، 5628","5835 ، 5725 ، 5827 ، 5628"],a:0,ex:"نقارن الآحاد ثم المئات ثم العشرات: 5835 > 5827 > 5725 > 5628"},
+{ch:"القيمة المنزلية",t:"mc",q:"قرّب العدد 3,458,321 إلى أقرب مليون",o:["3,000,000","4,000,000","3,500,000","3,400,000"],a:0,ex:"رقم مئات الألوف 4 أقل من 5 فنُبقي الملايين كما هي: 3,000,000"},
+{ch:"الجمع والطرح",t:"mc",q:"أي خاصية استُعملت؟  (23 + 15) + 7 = 23 + (15 + 7)",o:["خاصية التجميع","خاصية الإبدال","خاصية العنصر المحايد","خاصية التوزيع"],a:0,ex:"تغيّر تجميع الأعداد دون تغيير ترتيبها: خاصية التجميع"},
+{ch:"الجمع والطرح",t:"num",q:"قدّر ناتج 612 + 914 إلى أقرب مئة",a:"1500",ex:"600 + 900 = 1500"},
+{ch:"الجمع والطرح",t:"num",q:"أوجد ناتج الطرح: 9000 − 5281",a:"3719",ex:"9000 − 5281 = 3719"},
+{ch:"الجمع والطرح",t:"num",q:"أوجد ناتج الجمع: 4187 + 9446",a:"13633",ex:"4187 + 9446 = 13,633"},
+{ch:"الجمع والطرح",t:"num",q:"تمضي سعاد 28 ساعة أسبوعيًا في المدرسة. كم أسبوعًا أمضت إذا قضت 140 ساعة؟",a:"5",ex:"140 ÷ 28 = 5 أسابيع"},
+{ch:"تنظيم البيانات والاحتمال",t:"mc",q:"عند تدوير مؤشر قرص مقسّم إلى الأعداد من 1 إلى 6، وقوف المؤشر عند العدد 7 هو حدث:",o:["مستحيل","مؤكد","متساوي الإمكانية","أكثر احتمالًا"],a:0,ex:"العدد 7 غير موجود على القرص، فالحدث مستحيل"},
+{ch:"تنظيم البيانات والاحتمال",t:"num",q:"يبيّن الجدول اختيارات الطالبات للعصير. كم عدد الطالبات المشاركات؟",tbl:[["العصير","التكرار"],["برتقال","8"],["مانجو","12"],["تفاح","5"],["مشكل","5"]],a:"30",ex:"8 + 12 + 5 + 5 = 30"},
+{ch:"الأنماط والجبر",t:"num",q:"قاعدة الدالة: × 8. إذا كان المدخل 6 فما المخرج؟",a:"48",ex:"6 × 8 = 48"},
+{ch:"الأنماط والجبر",t:"mc",q:"المدخلات: 4 ، 6 ، 8 والمخرجات: 24 ، 36 ، 48. ما قاعدة الدالة؟",o:["× 6","+ 20","× 4","÷ 6"],a:0,ex:"4 × 6 = 24 ، 6 × 6 = 36 ، 8 × 6 = 48"},
+{ch:"الأنماط والجبر",t:"num",q:"ما العدد الذي إذا طرحت منه 2، ثم ضربت الناتج في 2، ثم أضفت 7 كان الناتج 57؟",a:"27",ex:"نعكس الخطوات: 57 − 7 = 50 ، 50 ÷ 2 = 25 ، 25 + 2 = 27"},
+{ch:"الضرب في عدد من رقم واحد",t:"mc",q:"أي مجموعة تمثل جميع قواسم العدد 20؟",o:["1 ، 2 ، 4 ، 5 ، 10 ، 20","1 ، 2 ، 4 ، 10 ، 20","2 ، 4 ، 5 ، 10","1 ، 5 ، 10 ، 20"],a:0,ex:"20 = 1×20 = 2×10 = 4×5"},
+{ch:"الضرب في عدد من رقم واحد",t:"num",q:"أوجد ناتج: 6 × 7000",a:"42000",ex:"6 × 7 = 42 ثم نضيف ثلاثة أصفار: 42,000"},
+{ch:"الضرب في عدد من رقم واحد",t:"num",q:"أوجد ناتج: 24 × 6",a:"144",ex:"24 × 6 = 144"},
+{ch:"الضرب في عدد من رقم واحد",t:"num",q:"أوجد ناتج: 308 × 8",a:"2464",ex:"300×8 = 2400 ، 8×8 = 64 ، المجموع 2464"},
+{ch:"الضرب في عدد من رقم واحد",t:"mc",q:"أفضل تقدير لناتج 5 × 423 هو:",o:["2000","1500","2500","4000"],a:0,ex:"نقرّب 423 إلى 400 فيصبح 5 × 400 = 2000"},
+{ch:"الضرب في عدد من رقمين",t:"num",q:"أوجد ناتج: 26 × 35",a:"910",ex:"26 × 35 = 910"},
+{ch:"الضرب في عدد من رقمين",t:"num",q:"أوجد ناتج: 525 × 63",a:"33075",ex:"525×60 = 31500 ، 525×3 = 1575 ، المجموع 33,075"},
+{ch:"الضرب في عدد من رقمين",t:"num",q:"في موقف 40 صفًا للسيارات، يتسع كل صف لـ 12 سيارة. كم سيارة يستوعب الموقف؟",a:"480",ex:"40 × 12 = 480"},
+{ch:"القسمة على عدد من رقم واحد",t:"mc",q:"ناتج قسمة 76 ÷ 6 هو:",o:["12 والباقي 4","12 والباقي 3","13 والباقي 2","11 والباقي 10"],a:0,ex:"6 × 12 = 72 ، 76 − 72 = 4"},
+{ch:"القسمة على عدد من رقم واحد",t:"num",q:"أوجد ناتج: 3600 ÷ 6",a:"600",ex:"36 ÷ 6 = 6 ثم نضيف صفرين: 600"},
+{ch:"القسمة على عدد من رقم واحد",t:"num",q:"أوجد ناتج: 568 ÷ 4",a:"142",ex:"4 × 142 = 568"},
+{ch:"الأشكال الهندسية",t:"mc",q:"كم حرفًا (ضلعًا) للمكعّب؟",o:["12","8","6","4"],a:0,ex:"للمكعب 6 أوجه و12 حرفًا و8 رؤوس"},
+{ch:"الأشكال الهندسية",t:"mc",q:"زاوية قياسها 120° هي زاوية:",o:["منفرجة","حادة","قائمة","مستقيمة"],a:0,ex:"الزاوية المنفرجة أكبر من 90° وأقل من 180°"},
+{ch:"الأشكال الهندسية",t:"mc",q:"مثلث أطوال أضلاعه 8 م ، 8 م ، 8 م. نوعه حسب الأضلاع:",o:["متطابق الأضلاع","متطابق الضلعين","مختلف الأضلاع","قائم الزاوية"],a:0,ex:"الأضلاع الثلاثة متساوية: متطابق الأضلاع"},
+{ch:"القياس",t:"num",q:"مستطيل طوله 8 سم وعرضه 5 سم. ما محيطه بالسنتمتر؟",a:"26",ex:"2 × (8 + 5) = 26 سم"},
+{ch:"القياس",t:"num",q:"غرفة مستطيلة طولها 13 م وعرضها 8 م. ما مساحتها بالمتر المربع؟",a:"104",ex:"13 × 8 = 104 م²"},
+{ch:"القياس",t:"mc",q:"أنسب تقدير لكتلة تفاحة واحدة:",o:["150 جم","150 كجم","15 كجم","1 جم"],a:0,ex:"التفاحة تقريبًا 150 جرامًا"},
+{ch:"القياس",t:"mc",q:"يبدأ نشاط الساعة 6:15 وينتهي الساعة 7:50. ما الزمن المستغرق؟",o:["ساعة و35 دقيقة","ساعة و45 دقيقة","ساعتان و35 دقيقة","35 دقيقة"],a:0,ex:"من 6:15 إلى 7:15 ساعة، ثم 35 دقيقة إلى 7:50"},
+{ch:"الكسور الاعتيادية",t:"mc",q:"أوجد ناتج: 3/8 + 4/8",o:["7/8","7/16","1/8","12/8"],a:0,ex:"المقامان متشابهان: نجمع البسطين 3 + 4 = 7 ونُبقي المقام 8"},
+{ch:"الكسور الاعتيادية",t:"mc",q:"أي كسر يكافئ 1/2؟",o:["3/6","2/6","1/3","3/5"],a:0,ex:"نضرب البسط والمقام في 3: 3/6"},
+{ch:"الكسور الاعتيادية",t:"mc",q:"قارن: 3/4 ⬜ 5/8",o:[">","<","="],a:0,ex:"3/4 = 6/8 و 6/8 أكبر من 5/8"},
+{ch:"الكسور الاعتيادية",t:"mc",q:"اكتب 17/5 على صورة عدد كسري",o:["3 2/5","2 3/5","3 3/5","5 2/3"],a:0,ex:"17 ÷ 5 = 3 والباقي 2، فهو 3 2/5"},
+{ch:"الكسور العشرية",t:"mc",q:"أي كسر اعتيادي يكافئ العدد 0.7؟",o:["7/10","7/100","70/10","1/7"],a:0,ex:"0.7 = سبعة أعشار = 7/10"},
+{ch:"الكسور العشرية",t:"mc",q:"أكبر الأعداد التالية هو:",o:["0.40","0.38","0.31","0.3"],a:0,ex:"0.40 = 40 جزءًا من مئة وهو الأكبر"},
+{ch:"الكسور العشرية",t:"num",q:"اكتب الكسر 64/100 على صورة كسر عشري",a:"0.64",ex:"أربعة وستون من مئة = 0.64"},
+{ch:"جمع الكسور العشرية وطرحها",t:"num",q:"قرّب 17.42 إلى أقرب عدد صحيح",a:"17",ex:"الكسر 0.42 أقل من 0.5 فنبقي 17"},
+{ch:"جمع الكسور العشرية وطرحها",t:"num",q:"أوجد ناتج الجمع: 4.2 + 3.33 + 8.1",a:"15.63",ex:"4.20 + 3.33 + 8.10 = 15.63"},
+{ch:"جمع الكسور العشرية وطرحها",t:"num",q:"أوجد ناتج الطرح: 41.26 − 19.72",a:"21.54",ex:"41.26 − 19.72 = 21.54"}
+];
+const app=document.getElementById('app');
+let order,ans,cur,done;
+const A2E=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/[,،\s]/g,'');
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function start(){
+  order=Q.map((q,i)=>{const o=q.t==='mc'?(q.o.length>3&&!/[<>=]/.test(q.o[0])?shuf(q.o.map((x,k)=>k)):q.o.map((x,k)=>k)):null;return{i,o}});
+  ans=Array(Q.length).fill(null);cur=0;done=false;
+  home();
+}
+function home(){
+  app.innerHTML=`<h1>اختبار الرياضيات – الصف الرابع الابتدائي</h1>
+  <div class="card"><div class="mut">الفصل الدراسي الأول · على نمط كتاب التمارين</div>
+  <p>يضم الاختبار <b>${Q.length} سؤالًا</b> تغطي فصول الكتاب الاثني عشر: القيمة المنزلية، الجمع والطرح، البيانات والاحتمال، الأنماط والجبر، الضرب، القسمة، الأشكال الهندسية، القياس، الكسور الاعتيادية والعشرية.</p>
+  <p class="mut">اختر الإجابة أو اكتبها بالأرقام. تظهر النتيجة والتصحيح بعد الانتهاء. للأسئلة الرقمية اكتب الرقم فقط دون وحدة.</p>
+  <button id="go">ابدأ الاختبار</button></div>`;
+  document.getElementById('go').onclick=()=>{cur=0;show()};
+}
+function show(){
+  const {i,o}=order[cur],q=Q[i];
+  let body='';
+  if(q.tbl){body+='<table class="t">'+q.tbl.map((r,k)=>'<tr>'+r.map(c=>k?`<td>${c}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('')+'</table>'}
+  if(q.t==='mc'){body+=o.map((k,n)=>`<button class="opt${ans[cur]===k?' sel':''}" data-k="${k}"><span class="ltr">${q.o[k]}</span></button>`).join('')}
+  else body+=`<input class="num" id="in" inputmode="decimal" autocomplete="off" placeholder="اكتب الإجابة" value="${ans[cur]??''}">`;
+  app.innerHTML=`<div class="mut">السؤال ${cur+1} من ${Q.length}</div><div class="bar"><i style="width:${(cur)/Q.length*100}%"></i></div>
+  <div class="card"><span class="tag">${q.ch}</span><div class="q">${q.q}</div>${body}</div>
+  <div class="row"><button class="sec" id="pv" ${cur?'':'disabled'}>السابق</button><button id="nx">${cur===Q.length-1?'إنهاء الاختبار':'التالي'}</button></div>`;
+  if(q.t==='mc')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ans[cur]=+b.dataset.k;show()});
+  else{const inp=document.getElementById('in');inp.oninput=()=>{ans[cur]=inp.value.trim()===''?null:inp.value};}
+  document.getElementById('pv').onclick=()=>{cur--;show()};
+  document.getElementById('nx').onclick=()=>{if(cur===Q.length-1)finish();else{cur++;show()}};
+}
+const ok=(q,a)=>a!==null&&(q.t==='mc'?a===q.a:Math.abs(parseFloat(A2E(a))-parseFloat(q.a))<1e-9);
+function finish(){
+  const un=ans.filter(a=>a===null).length;
+  if(un&&!confirm_ok()){return}
+  render();
+}
+let warned=false;
+function confirm_ok(){
+  if(warned)return true;
+  warned=true;
+  const un=ans.filter(a=>a===null).length;
+  const d=document.createElement('div');d.className='card';
+  d.innerHTML=`<b>تنبيه:</b> يوجد ${un} سؤال بدون إجابة. اضغط «إنهاء الاختبار» مرة أخرى للتسليم أو عُد للسابق لإكمالها.`;
+  app.insertBefore(d,app.querySelector('.row'));return false;
+}
+function render(){
+  warned=false;
+  let s=0;const by={};
+  Q.forEach((q,i)=>{const r=ok(q,ans[i]);if(r)s++;by[q.ch]=by[q.ch]||[0,0];by[q.ch][1]++;if(r)by[q.ch][0]++});
+  const p=Math.round(s/Q.length*100);
+  const msg=p>=90?'ممتاز! أداء رائع':p>=75?'جيد جدًا، استمر':p>=50?'جيد، راجع الأسئلة الخاطئة':'تحتاج إلى مزيد من التدريب، راجع الدروس وأعد المحاولة';
+  const txt=(q,a)=>a===null?'—':q.t==='mc'?q.o[a]:a;
+  app.innerHTML=`<h1>نتيجة الاختبار</h1><div class="card"><div class="score">${s} / ${Q.length}</div><div style="text-align:center;font-weight:700">${p}% · ${msg}</div></div>
+  <div class="card"><b>الأداء حسب الفصل</b>${Object.entries(by).map(([k,v])=>`<div class="chr"><span>${k}</span><b>${v[0]} / ${v[1]}</b></div>`).join('')}</div>
+  <div class="card"><b>مراجعة الإجابات</b>${Q.map((q,i)=>{const r=ok(q,ans[i]);return `<div class="rv ${r?'ok':'no'}"><div><b>${i+1}.</b> ${q.q}</div><div>إجابتك: <span class="ltr">${txt(q,ans[i])}</span> ${r?'✔':'✘'}</div>${r?'':`<div>الصحيحة: <span class="ltr">${q.t==='mc'?q.o[q.a]:q.a}</span></div>`}<div class="mut">${q.ex||''}</div></div>`}).join('')}</div>
+  <div class="row"><button id="re">إعادة الاختبار</button></div>`;
+  window.scrollTo(0,0);
+  document.getElementById('re').onclick=start;
+}
+start();
+</script>
+</body>
+</html>
