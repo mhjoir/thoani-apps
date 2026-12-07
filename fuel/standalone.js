@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "91";
+var VERSION = "92";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "fuel";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1809,6 +1809,7 @@ msPush();
     "#v3{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}";
   css.textContent += "#v3-det .cl{display:block;font-weight:700;margin:4px 0 6px}#v3-det .ci{width:100%;box-sizing:border-box;font:inherit;font-size:22px;font-weight:700;padding:12px;border-radius:14px;border:1px solid var(--l);background:var(--s);color:var(--i);text-align:center}#v3-det .ce{color:var(--w);min-height:1.2em;margin:6px 0 0}";
   css.textContent += "#v3 .lr b.neg{color:var(--w)}#v3-det .ci.sm2{font-size:17px}#v3-det .x.dg{color:var(--w)}#v3-det label.cl:not(:first-child){margin-top:12px}";
+  css.textContent += "#v3 .gr{display:flex;align-items:center;justify-content:space-between;gap:8px}#v3 .fg{flex:none;color:var(--i);direction:ltr}#v3 .fg .ef{font:700 15px system-ui,sans-serif;fill:currentColor}#v3 .fg .hub{fill:var(--b)}#v3 .fg .lo{stroke:#E5392E}";
   css.textContent += "#v3 .hb{display:flex;gap:8px;flex:none}";
   css.textContent += "#v3 .mt{white-space:nowrap;font-weight:700;color:var(--m);font-size:14px}#v3 .mt b{font-size:22px;color:var(--i);font-variant-numeric:tabular-nums}#v3 .sm,#v3 .ln,#v3 .note,#v3 .tx small,#v3 .st .d{font-size:14.5px;font-weight:700;line-height:1.55}" +
     "#v3 .st .k,#v3 .st .v span{font-size:14px;font-weight:700}#v3 .mu,#v3 .sub{font-size:15px;font-weight:600}#v3 .chip{font-size:13.5px;font-weight:700}" +
@@ -1837,6 +1838,21 @@ msPush();
       if (seen && ++quiet >= 2){ clearInterval(watch); watch = null; go(to); }
       else if (!seen && Date.now() - t0 > 120000){ clearInterval(watch); watch = null; }
     }, 350);
+  }
+  /* مؤشر البنزين على شكل عداد الطبلون: من E إلى F بإبرة حمراء. الموضع = نسبة الباقي من مدى التعبئة */
+  function fuelGauge(pct){
+    var cx = 70, cy = 66, R = 50, A0 = -112, A1 = 112, p = Math.max(0, Math.min(100, Number(pct) || 0));
+    var pt = function(a, r){ var t = a * Math.PI / 180; return [(cx + r * Math.sin(t)).toFixed(1), (cy - r * Math.cos(t)).toFixed(1)]; };
+    var h = '<svg class="fg" role="img" aria-label="مؤشر البنزين: نحو ' + Math.round(p) + ' بالمئة" viewBox="0 0 140 104" width="140" height="104">';
+    for (var i = 0; i <= 8; i++){ var a = A0 + (A1 - A0) * i / 8, major = i % 2 === 0, o = pt(a, R), n = pt(a, R - (major ? 13 : 8));
+      h += '<line x1="' + o[0] + '" y1="' + o[1] + '" x2="' + n[0] + '" y2="' + n[1] + '" stroke="currentColor" stroke-width="' + (major ? 4 : 2.6) + '" stroke-linecap="round"' + (i === 0 || (i === 1 && p <= 15) ? ' class="lo"' : '') + '/>'; }
+    var e = pt(A0 - 6, R - 4), f = pt(A1 + 6, R - 4);
+    h += '<text x="' + e[0] + '" y="' + (Number(e[1]) + 17) + '" text-anchor="middle" class="ef">E</text><text x="' + f[0] + '" y="' + (Number(f[1]) + 17) + '" text-anchor="middle" class="ef">F</text>';
+    /* رمز المضخة */
+    h += '<g transform="translate(' + (cx - 8) + ' ' + (cy - 34) + ')" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17V3.5A1.5 1.5 0 013.5 2h6A1.5 1.5 0 0111 3.5V17"/><path d="M1 17h11"/><path d="M4.5 5.5h4"/><path d="M11 8h1.6a1.4 1.4 0 011.4 1.4V13a1.3 1.3 0 002.6 0V7l-2.2-2.2"/></g>';
+    var t = pt(A0 + (A1 - A0) * p / 100, R - 6), b = pt(A0 + (A1 - A0) * p / 100 + 180, 6);
+    h += '<line x1="' + b[0] + '" y1="' + b[1] + '" x2="' + t[0] + '" y2="' + t[1] + '" stroke="#E5392E" stroke-width="4" stroke-linecap="round"/><circle cx="' + cx + '" cy="' + cy + '" r="8.5" class="hub"/><circle cx="' + cx + '" cy="' + cy + '" r="8.5" fill="none" stroke="#E5392E" stroke-width="1.2" opacity=".55"/>';
+    return h + '</svg>';
   }
   function stat(k, v, u, d, cls){ return '<div class="st"><span class="k">' + k + '</span><div class="v"><b>' + v + '</b><span>' + u + '</span></div>' + (d ? '<span class="d' + (cls ? " " + cls : "") + '">' + d + '</span>' : '') + '</div>'; }
   function prevYm(ym, n){ var d = new Date(Number(ym.slice(0,4)), Number(ym.slice(5,7)) - 1 - (n == null ? 1 : n), 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
@@ -1870,7 +1886,7 @@ msPush();
       /* الأساس هو الكيلومترات الباقية؛ الوقت المتوقع ملاحظة صغيرة تحتها */
       var lv = nx.rem < 50 ? "r" : nx.rem < 150 ? "y" : "g", low = false, when = nx.over ? "" : nx.days == null ? "" : "الوقت المتوقع: " + (nx.days === 0 ? "خلال اليوم" : "بعد نحو " + days(nx.days) + " · " + dLong(nx.date));
       h += '<button type="button" class="card" data-det="next"><div class="rw"><span class="mu">الباقي حتى التعبئة القادمة</span><span class="chip' + (nx.over ? " w" : "") + '">' + (nx.over ? "من الاحتياطي" : "تقديري") + '</span></div>' +
-        '<div class="big lv-' + lv + '"><b>' + n0(nx.rem) + '</b><span>كم</span></div>' +
+        '<div class="gr"><div class="big lv-' + lv + '"><b>' + n0(nx.rem) + '</b><span>كم</span></div>' + fuelGauge(nx.pct) + '</div>' +
         '<div class="pb lv-' + lv + '"><i data-w="' + nx.pct + '"></i></div>' +
         (nx.over ? '<div class="rw mu"><span>تجاوزت التقدير بـ <b>' + n0(nx.extra) + '</b> كم؛ الباقي من احتياطي الخزان</span></div>' : '<div class="rw mu"><span>في الخزان نحو <b>' + n0(nx.pct) + '%</b></span><span>مشيت <b>' + n0(nx.since) + '</b> من <b>' + n0(nx.range) + '</b> كم</span></div>') +
         (when ? '<div class="sm">' + esc(when) + '</div>' : '') +
