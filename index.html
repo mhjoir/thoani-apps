@@ -1178,7 +1178,7 @@ function show(){
   <div class="card"><span class="tag">${q.ch}</span><div class="q">${q.q}</div>${body}</div>
   <button class="sec" id="hb" style="width:100%;margin:8px 0">${hs.has(cur)?'🙈 إخفاء التلميح':'💡 تلميح: شرح الدرس'}</button>${hs.has(cur)?`<div class="card" style="background:#fff8e1;border-color:#f0c040"><b>💡 تذكّر الدرس</b><div style="margin-top:6px;line-height:1.9">${HINT[q.ch]}</div></div>`:''}
   <div class="row"><button class="sec" id="pv" ${cur?'':'disabled'}>السابق</button><button id="nx">${cur===Q.length-1?'إنهاء الاختبار':'التالي'}</button></div>`;
-  if(q.t==='mc')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ans[cur]=+b.dataset.k;show()});
+  if(q.t==='mc')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ans[cur]=+b.dataset.k;if(ans[cur]!==q.a)hs.add(cur);show()});
   else{const inp=document.getElementById('in');inp.oninput=()=>{ans[cur]=inp.value.trim()===''?null:inp.value};}
   document.getElementById('hb').onclick=()=>{hs.has(cur)?hs.delete(cur):hs.add(cur);show()};
   document.getElementById('pv').onclick=()=>{cur--;show()};
