@@ -1150,13 +1150,14 @@ const Q=[
 "ex": "الفيلم هو ما وقعت عليه المشاهدة."
 }
 ];
+const HINT={"الدرس الأول: أنواع الكلمة والجملة": "الكلمة ثلاثة أنواع: <b>اسم</b> (يدل على إنسان أو حيوان أو نبات أو جماد أو مكان مثل: طالب، أسد، مكتبة)، و<b>فعل</b> (يدل على حدث في زمن مثل: كتبَ، يلعبُ)، و<b>حرف</b> (لا يكتمل معناه إلا مع غيره مثل: في، من، على).<br>الجملة <b>الاسمية</b> تبدأ باسم: الشمسُ مشرقةٌ. والجملة <b>الفعلية</b> تبدأ بفعل: كتبَ أحمدُ الدرسَ.", "الدرس الثاني: المبتدأ والخبر": "الجملة الاسمية تتكون من ركنين: <b>المبتدأ</b> وهو الاسم الذي نبدأ به ونتحدث عنه، و<b>الخبر</b> وهو ما نخبر به عن المبتدأ ويتم به المعنى.<br>مثال: الطقسُ جميلٌ (المبتدأ: الطقسُ، الخبر: جميلٌ). وكلاهما مرفوع وعلامة رفعه الضمة.", "الدرس الثالث: الاسم المجرور بحرف الجر": "من حروف الجر: <b>في، من، إلى، على، عن</b>. الاسم الذي يأتي بعد حرف الجر يكون <b>مجرورًا</b> وعلامة جره <b>الكسرة</b>.<br>مثال: جلستُ على الكرسيِّ (حرف الجر: على، الاسم المجرور: الكرسيِّ).", "الدرس الرابع: أنواع الفعل": "الفعل ثلاثة أنواع: <b>ماضٍ</b> (حدث وقع وانتهى: كتبَ)، و<b>مضارع</b> (يحدث الآن أو سيحدث، ويبدأ غالبًا بأحد حروف أ ن ي ت: يكتبُ)، و<b>أمر</b> (يُطلب به عمل شيء: اكتبْ).", "الدرس الخامس: الفاعل": "<b>الفاعل</b> اسم مرفوع يدل على من قام بالفعل، ويأتي بعد الفعل، وعلامة رفعه الضمة.<br>مثال: كتبَ الطالبُ الدرسَ (الفعل: كتبَ، الفاعل: الطالبُ). اسأل: من الذي قام بالفعل؟", "الدرس السادس: المفعول به": "<b>المفعول به</b> اسم منصوب يقع عليه فعل الفاعل، وعلامة نصبه الفتحة.<br>مثال: كتبَ الطالبُ الدرسَ (المفعول به: الدرسَ). اسأل: ماذا أو من وقع عليه الفعل؟"};const hs=new Set();
 const app=document.getElementById('app');
 let order,ans,cur,done;
 const A2E=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/[,،\s]/g,'');
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function start(){
   order=Q.map((q,i)=>{const o=q.t==='mc'?(q.o.length>3&&!/[<>=]/.test(q.o[0])?shuf(q.o.map((x,k)=>k)):q.o.map((x,k)=>k)):null;return{i,o}});
-  ans=Array(Q.length).fill(null);cur=0;done=false;
+  ans=Array(Q.length).fill(null);cur=0;done=false;hs.clear();
   home();
 }
 function home(){
@@ -1175,9 +1176,11 @@ function show(){
   else body+=`<input class="num" id="in" inputmode="decimal" autocomplete="off" placeholder="اكتب الإجابة" value="${ans[cur]??''}">`;
   app.innerHTML=`<div class="mut">السؤال ${cur+1} من ${Q.length}</div><div class="bar"><i style="width:${(cur)/Q.length*100}%"></i></div>
   <div class="card"><span class="tag">${q.ch}</span><div class="q">${q.q}</div>${body}</div>
+  <button class="sec" id="hb" style="width:100%;margin:8px 0">${hs.has(cur)?'🙈 إخفاء التلميح':'💡 تلميح: شرح الدرس'}</button>${hs.has(cur)?`<div class="card" style="background:#fff8e1;border-color:#f0c040"><b>💡 تذكّر الدرس</b><div style="margin-top:6px;line-height:1.9">${HINT[q.ch]}</div></div>`:''}
   <div class="row"><button class="sec" id="pv" ${cur?'':'disabled'}>السابق</button><button id="nx">${cur===Q.length-1?'إنهاء الاختبار':'التالي'}</button></div>`;
   if(q.t==='mc')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ans[cur]=+b.dataset.k;show()});
   else{const inp=document.getElementById('in');inp.oninput=()=>{ans[cur]=inp.value.trim()===''?null:inp.value};}
+  document.getElementById('hb').onclick=()=>{hs.has(cur)?hs.delete(cur):hs.add(cur);show()};
   document.getElementById('pv').onclick=()=>{cur--;show()};
   document.getElementById('nx').onclick=()=>{if(cur===Q.length-1)finish();else{cur++;show()}};
 }
