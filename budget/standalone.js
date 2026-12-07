@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "90";
+var VERSION = "91";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "budget";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1808,6 +1808,7 @@ msPush();
   css.textContent += "html.v3on,html.v3on body{overflow:hidden!important;height:100%}html.v3on body>*:not(#v3):not(#v3-nav):not(#upd-bar):not(dialog){visibility:hidden!important}html.v3on dialog[open],html.v3on dialog[open] *{visibility:visible!important}" +
     "#v3{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}";
   css.textContent += "#v3-det .cl{display:block;font-weight:700;margin:4px 0 6px}#v3-det .ci{width:100%;box-sizing:border-box;font:inherit;font-size:22px;font-weight:700;padding:12px;border-radius:14px;border:1px solid var(--l);background:var(--s);color:var(--i);text-align:center}#v3-det .ce{color:var(--w);min-height:1.2em;margin:6px 0 0}";
+  css.textContent += "#v3 .lr b.neg{color:var(--w)}#v3-det .ci.sm2{font-size:17px}#v3-det .x.dg{color:var(--w)}#v3-det label.cl:not(:first-child){margin-top:12px}";
   css.textContent += "#v3 .hb{display:flex;gap:8px;flex:none}";
   css.textContent += "#v3 .mt{white-space:nowrap;font-weight:700;color:var(--m);font-size:14px}#v3 .mt b{font-size:22px;color:var(--i);font-variant-numeric:tabular-nums}#v3 .sm,#v3 .ln,#v3 .note,#v3 .tx small,#v3 .st .d{font-size:14.5px;font-weight:700;line-height:1.55}" +
     "#v3 .st .k,#v3 .st .v span{font-size:14px;font-weight:700}#v3 .mu,#v3 .sub{font-size:15px;font-weight:600}#v3 .chip{font-size:13.5px;font-weight:700}" +
@@ -1906,7 +1907,8 @@ msPush();
     return rows.sort(function(x, y){ return x.ts < y.ts ? 1 : -1; });
   }
   function rLog(M){
-    var h = '<div><h1>السجل</h1><p class="sub">كل التعبئات والصيانة</p></div><div class="tabs">' + [["all","الكل"],["f","تعبئات"],["s","صيانة"]].map(function(t){ return '<button type="button" data-lf="' + t[0] + '" aria-pressed="' + (logF === t[0]) + '">' + t[1] + '</button>'; }).join("") + '</div>';
+    var h = '<div><h1>السجل</h1><p class="sub">كل التعبئات والصيانة</p></div><div class="tabs">' + [["all","الكل"],["f","تعبئات"],["s","صيانة"],["o","العداد"]].map(function(t){ return '<button type="button" data-lf="' + t[0] + '" aria-pressed="' + (logF === t[0]) + '">' + t[1] + '</button>'; }).join("") + '</div>';
+    if (logF === "o") return h + odoList(M);
     var rows = logRows(M).filter(function(r){ return logF === "all" || r.k === logF; });
     if (!rows.length) return h + '<div class="card"><p class="sub">لا توجد سجلات بعد.</p></div>';
     var by = {}, ord = []; rows.forEach(function(r){ var m = r.d.slice(0,7); if (!by[m]){ by[m] = []; ord.push(m); } by[m].push(r); });
@@ -1914,6 +1916,31 @@ msPush();
       h += '<div class="card"><div class="rw mu"><span>' + esc(mName(m)) + '</span><span>' + n0(tot) + ' ريال' + (logF === "all" && mm.km != null ? ' · ' + n0(mm.km) + ' كم' : '') + '</span></div><div>' + by[m].map(function(r){
         return '<button type="button" class="lr" data-row="' + r.k + ":" + esc(r.id) + '"><span class="sq' + (r.k === "s" ? " w" : "") + '">' + ico(r.k === "s" ? I.tool : I.fuel, 19) + '</span><span class="tx"><b>' + esc(r.t) + '</b><small>' + esc(dShort(r.d) + (r.s ? " · " + r.s : "")) + '</small></span><b>' + n0(r.a) + '</b></button>'; }).join("") + '</div></div>'; });
     return h + '<p class="note">اضغط أي سطر لعرض تفاصيله</p>';
+  }
+  /* سجل قراءات العداد المدخلة: عرض وتعديل وحذف */
+  function fmtDT(t){ try { var d = new Date(String(t).length <= 10 ? t + "T12:00" : t); return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", String(t).length <= 10 ? {weekday:"short", day:"numeric", month:"long"} : {weekday:"short", day:"numeric", month:"long", hour:"numeric", minute:"2-digit"}).format(d); } catch(e){ return String(t); } }
+  function odoEntries(M){ return (M.car && Array.isArray(M.car.odoLog) ? M.car.odoLog : []).map(function(q, i){ return {i:i, o:Number(q.o), t:String(q.t)}; }).sort(function(a, b){ return a.t < b.t ? 1 : a.t > b.t ? -1 : b.i - a.i; }); }
+  function odoList(M){
+    var es = odoEntries(M);
+    if (!es.length) return '<div class="card"><p class="sub">لا توجد قراءات عداد مسجّلة بعد.</p></div>';
+    var h = '<div class="card"><div class="rw mu"><span>قراءات العداد المسجّلة</span><span>' + es.length + '</span></div><div>' + es.map(function(e, k){
+      var prev = es[k + 1], df = prev ? e.o - prev.o : null;
+      return '<button type="button" class="lr" data-odo="' + e.i + '"><span class="sq">' + ico(I.gauge, 19) + '</span><span class="tx"><b>' + n0(e.o) + ' كم</b><small>' + esc(fmtDT(e.t)) + '</small></span><b class="' + (df != null && df < 0 ? "neg" : "") + '">' + (df == null ? "" : (df >= 0 ? "+" : "−") + n0(Math.abs(df))) + '</b></button>'; }).join("") + '</div></div>';
+    return h + '<p class="note">اضغط أي قراءة لتعديلها أو حذفها. الرقم على اليسار هو الفرق عن القراءة التي قبلها. قراءات التعبئة والصيانة تُعدَّل من سجلاتها.</p>';
+  }
+  function odoSave(M, log){
+    var car = M.car, top = null; log.forEach(function(q){ if (!top || Number(q.o) > Number(top.o)) top = q; });
+    var data = Object.assign({}, car, {odoLog:log, odoNow:top ? Number(top.o) : null, odoAt:top ? String(top.t).slice(0,10) : null}); delete data.id;
+    store["cars/" + M.cid] = data; touch("cars/" + M.cid); persist(); notify();
+  }
+  function odoEdit(M, i){
+    var q = M.car && M.car.odoLog ? M.car.odoLog[i] : null; if (!q) return;
+    var tv = String(q.t).length <= 10 ? String(q.t) + "T12:00" : String(q.t).slice(0,16);
+    $("v3-det-h").textContent = "قراءة العداد";
+    $("v3-det-b").innerHTML = '<label class="cl" for="v3-odo-o">القراءة (كم)</label><input id="v3-odo-o" class="ci" type="number" inputmode="numeric" min="1" max="2000000" step="1" value="' + Number(q.o) + '">' +
+      '<label class="cl" for="v3-odo-t">التاريخ والوقت</label><input id="v3-odo-t" class="ci sm2" type="datetime-local" value="' + esc(tv) + '">' +
+      '<p class="ce" id="v3-odo-e" role="alert"></p><button type="button" class="pr" id="v3-odo-save" data-i="' + i + '">حفظ التعديل</button><button type="button" class="x dg" id="v3-odo-del" data-i="' + i + '">حذف القراءة</button>';
+    $("v3-det-go").hidden = true; try { det.showModal(); } catch(e){ det.setAttribute("open", ""); } det.scrollTop = 0;
   }
   function rMnt(M){
     var h = '<div><h1>الصيانة</h1><p class="sub">ما حان وما اقترب، بالكيلومتر والتاريخ</p></div>';
@@ -2028,6 +2055,17 @@ msPush();
   nav.addEventListener("click", function(ev){ var b = ev.target.closest("button"); if (!b) return; if (b.id === "v3-plus"){ try { add.showModal(); } catch(e){ add.setAttribute("open", ""); } return; } if (b.dataset.go) go(b.dataset.go); });
   add.addEventListener("click", function(ev){ if (ev.target.closest("#v3-add-x")){ add.close(); return; } var b = ev.target.closest("button[data-add]"); if (!b) return; add.close(); doAdd(b.dataset.add); });
   det.addEventListener("click", function(ev){ if (ev.target.closest("#v3-det-x")){ det.close(); return; }
+    var os = ev.target.closest("#v3-odo-save"), od = ev.target.closest("#v3-odo-del");
+    if (os || od){ var Mo = model(), ix = Number((os || od).dataset.i), log = Mo.car && Array.isArray(Mo.car.odoLog) ? Mo.car.odoLog.slice() : [];
+      if (!log[ix]){ det.close(); draw(); return; }
+      if (od){ if (!od.dataset.sure){ od.dataset.sure = "1"; od.textContent = "تأكيد الحذف"; return; } log.splice(ix, 1); }
+      else { var ov = Number($("v3-odo-o").value), tv = String($("v3-odo-t").value || ""), er = $("v3-odo-e");
+        if (!isFinite(ov) || ov < 1 || ov > 2000000 || Math.round(ov) !== ov){ er.textContent = "اكتب قراءة صحيحة بالكيلومتر."; return; }
+        if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(tv) || !isFinite(Date.parse(tv))){ er.textContent = "اختر تاريخاً ووقتاً صحيحين."; return; }
+        if (Date.parse(tv) > Date.now() + 5 * 6e4){ er.textContent = "التاريخ في المستقبل."; return; }
+        log[ix] = {o:ov, t:tv.slice(0,16)}; }
+      try { odoSave(Mo, log); } catch(e){ $("v3-odo-e").textContent = "تعذّر الحفظ على هذا الجهاز."; return; }
+      det.close(); draw(); return; }
     if (ev.target.closest("#v3-cal-clear")){ var Mc = lastM || model(); calSet(Mc.cid, null); det.close(); draw(); return; }
     if (ev.target.closest("#v3-cal-save")){ var Ms = lastM || model(), v = Number($("v3-cal-in").value);
       if (!isFinite(v) || v < 0 || v > 2000 || $("v3-cal-in").value === ""){ $("v3-cal-e").textContent = "اكتب رقماً بين 0 و2000."; return; }
@@ -2037,6 +2075,7 @@ msPush();
     if (b.dataset.set){ S.show("car"); return; }
     if (b.dataset.exp){ S.show("exp"); return; }
     if (b.dataset.sync){ syncGoNow(); return; }
+    if (b.dataset.odo != null && b.dataset.odo !== ""){ odoEdit(M, Number(b.dataset.odo)); return; }
     if (b.dataset.cal && M.next && M.next.range){
       $("v3-det-h").textContent = "تصحيح الباقي";
       $("v3-det-b").innerHTML = '<p>اكتب الكيلومترات الباقية كما تظهر الآن على شاشة السيارة. يعتمدها التطبيق عند العداد الحالي (' + n0(M.top) + ' كم) وينقص منها ما تمشيه بعد ذلك، حتى التعبئة القادمة.</p>' +
