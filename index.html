@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار إلكتروني - لغتي (2) للصف الرابع الابتدائي</title>
+<style>
+:root{--bg:#f3f7fc;--card:#fff;--ink:#14213d;--mut:#5b6b85;--pri:#1d5fbf;--pri2:#e3eefc;--ok:#1b8a4b;--okbg:#e4f6ec;--bad:#c0392b;--badbg:#fdeaea;--line:#d5e1f1}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1726;--card:#16233a;--ink:#eaf1fb;--mut:#9fb2cf;--pri:#5b9bff;--pri2:#1c3355;--ok:#4cd08a;--okbg:#12362a;--bad:#ff7b6b;--badbg:#3a1d1d;--line:#2a3f60}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}
+.mut{color:var(--mut);font-size:14px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;background:var(--pri);color:#fff;font-weight:700}
+button.sec{background:var(--pri2);color:var(--pri)}
+button:disabled{opacity:.45;cursor:default}
+.bar{height:8px;background:var(--pri2);border-radius:8px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--pri);width:0;transition:width .3s}
+.tag{display:inline-block;background:var(--pri2);color:var(--pri);border-radius:20px;padding:2px 12px;font-size:13px;font-weight:700}
+.q{font-size:19px;font-weight:700;margin:12px 0}
+.opt{display:block;width:100%;text-align:right;background:var(--card);color:var(--ink);border:2px solid var(--line);margin:8px 0;font-weight:500}
+.opt.sel{border-color:var(--pri);background:var(--pri2)}
+input.num{width:100%;font:inherit;font-size:20px;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:center;direction:ltr}
+input.num:focus{outline:none;border-color:var(--pri)}
+table.t{border-collapse:collapse;margin:8px auto;direction:rtl}
+table.t td,table.t th{border:1px solid var(--line);padding:6px 16px;text-align:center}
+table.t th{background:var(--pri2);color:var(--pri)}
+.row{display:flex;gap:10px;justify-content:space-between;margin-top:14px}
+.score{font-size:48px;font-weight:800;color:var(--pri);text-align:center}
+.rv{border-inline-start:5px solid var(--line);padding:8px 12px;margin:10px 0;border-radius:8px}
+.rv.ok{border-color:var(--ok);background:var(--okbg)}
+.rv.no{border-color:var(--bad);background:var(--badbg)}
+.chr{display:flex;justify-content:space-between;font-size:15px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.chip{display:inline-block;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:8px 14px;margin:4px;font-weight:600;font-size:18px}
+.chip.sel{border-color:var(--pri);background:var(--pri2)}
+.ans{min-height:52px;border:2px dashed var(--line);border-radius:12px;padding:6px;margin:6px 0}
+.mtr{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+select{font:inherit;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-width:130px}
+input.txt{width:100%;font:inherit;font-size:20px;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:right}
+input.txt:focus{outline:none;border-color:var(--pri)}
+.fb{padding:10px;border-radius:10px;margin:8px 0;font-weight:700}.fb.ok{background:var(--okbg);color:var(--ok)}.fb.no{background:var(--badbg);color:var(--bad)}
+button.small{padding:6px 12px;font-size:14px}
+.hint{background:#fff8e1;border:1px solid #f0c040;color:#3b2f00;border-radius:16px;padding:18px;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const Q=[{"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "mt", "q": "صنّف كل كلمة: اسم أم فعل أم حرف؟", "items": [["حديقةٌ", 0], ["يقرأُ", 1], ["على", 2], ["كتبَ", 1]], "opts": ["اسم", "فعل", "حرف"], "ex": "«حديقةٌ» اسم (مكان)، «يقرأُ» و«كتبَ» فعلان، «على» حرف."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "ms", "q": "اختر كل الأسماء فيما يأتي (قد يكون أكثر من إجابة):", "o": ["قلمٌ", "يكتبُ", "الرياضُ", "في", "معلمةٌ"], "a": [0, 2, 4], "ex": "قلم (جماد)، الرياض (مكان)، معلمة (إنسان) أسماء. «يكتبُ» فعل و«في» حرف."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "pk", "q": "اضغط على الفعل في الجملة:", "w": ["يرسمُ", "الطفلُ", "لوحةً"], "a": 0, "ex": "«يرسمُ» يدل على حدث في زمن، فهو فعل."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "pk", "q": "اضغط على الحرف في الجملة:", "w": ["سافرَ", "الأبُ", "إلى", "مكةَ"], "a": 2, "ex": "«إلى» حرف جر لا يكتمل معناه وحده."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "tx", "q": "اكتب نوع الجملة «ذهبَ الأولادُ إلى المدرسةِ» (اسمية أم فعلية؟):", "a": ["فعلية", "جملة فعلية"], "ex": "تبدأ بالفعل «ذهبَ» فهي فعلية."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "tx", "q": "اكتب نوع الجملة «الجوُّ لطيفٌ» (اسمية أم فعلية؟):", "a": ["اسمية", "جملة اسمية"], "ex": "تبدأ بالاسم «الجوُّ» فهي اسمية."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "ord", "q": "رتّب الكلمات لتكوّن جملة اسمية مفيدة (ابدأ بالكلمة التي نتحدث عنها):", "w": ["الطالبُ", "المجتهدُ", "ناجحٌ"], "ex": "الطالبُ المجتهدُ ناجحٌ."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "mc", "q": "أي مجموعة من الكلمات كلها أفعال؟", "o": ["كتبَ - يلعبُ - اجلسْ", "كتابٌ - قلمٌ - مدرسةٌ", "في - من - على", "كتبَ - في - قلمٌ"], "a": 0, "ex": "الأفعال تدل على حدث: كتبَ (ماضٍ)، يلعبُ (مضارع)، اجلسْ (أمر)."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "mc", "q": "الكلمة التي لا يكتمل معناها إلا مع غيرها هي:", "o": ["الحرف", "الاسم", "الفعل", "المبتدأ"], "a": 0, "ex": "مثل: في، من، على."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "mc", "q": "كل جملة تبدأ بفعل تسمى جملة اسمية.", "o": ["خطأ", "صواب"], "a": 0, "ex": "الجملة التي تبدأ بفعل تسمى فعلية.", "fix": true}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "mc", "q": "كلمة «معلمةٌ» اسم.", "o": ["صواب", "خطأ"], "a": 0, "ex": "تدل على إنسان.", "fix": true}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "mt", "q": "صنّف كل جملة: اسمية أم فعلية؟", "items": [["الربيعُ جميلٌ", 0], ["يلعبُ الصغارُ", 1], ["القمرُ مضيءٌ", 0], ["ذهبتْ ليلى", 1]], "opts": ["اسمية", "فعلية"], "ex": "الاسمية تبدأ باسم، والفعلية تبدأ بفعل."}, {"ch": "الدرس الأول: أنواع الكلمة والجملة", "t": "tx", "q": "اكتب الفعل في الجملة «ينمو النباتُ»:", "a": ["ينمو"], "ex": "«ينمو» يدل على حدث، فهو فعل."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "pk", "q": "اضغط على المبتدأ في الجملة:", "w": ["الزهرةُ", "جميلةٌ"], "a": 0, "ex": "نتحدث عن الزهرة، فهي المبتدأ."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "pk", "q": "اضغط على الخبر في الجملة:", "w": ["الأسدُ", "قويٌّ"], "a": 1, "ex": "«قويٌّ» أخبرنا عن الأسد."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "tx", "q": "اكتب الخبر في الجملة «البحرُ واسعٌ»:", "a": ["واسع", "واسعٌ"], "ex": "الخبر: واسعٌ."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "tx", "q": "اكتب المبتدأ في الجملة «المطرُ غزيرٌ»:", "a": ["المطر", "المطرُ"], "ex": "المبتدأ: المطرُ."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "ord", "q": "رتّب الكلمات لتكوّن جملة اسمية (المبتدأ ثم الخبر):", "w": ["غرفتي", "نظيفةٌ"], "ex": "غرفتي نظيفةٌ."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "mt", "q": "حدّد دور كل كلمة: مبتدأ أم خبر؟", "items": [["الكتابُ", 0], ["مفيدٌ", 1], ["الصدقُ", 0], ["فضيلةٌ", 1]], "opts": ["مبتدأ", "خبر"], "ex": "الكتابُ مفيدٌ، والصدقُ فضيلةٌ: الأول مبتدأ والثاني خبر."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "ms", "q": "اختر الجمل الاسمية فيما يأتي:", "o": ["العلمُ نافعٌ", "كتبَ الولدُ", "الجوُّ باردٌ", "يلعبُ الأطفالُ"], "a": [0, 2], "ex": "الاسمية تبدأ باسم: العلمُ، الجوُّ."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "ms", "q": "اختر الكلمات المضبوطة ضبطًا صحيحًا لتكون خبرًا في «الطالبُ ...»:", "o": ["مجتهدٌ", "مجتهدًا", "نشيطٌ", "نشيطٍ"], "a": [0, 2], "ex": "الخبر مرفوع بالضمة: مجتهدٌ، نشيطٌ."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "mc", "q": "أي ضبط لآخر المبتدأ صحيح في «... واسعٌ»؟", "o": ["الملعبُ", "الملعبَ", "الملعبِ", "الملعبْ"], "a": 0, "ex": "المبتدأ مرفوع بالضمة."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "mc", "q": "ما الذي يكمل معنى المبتدأ في الجملة الاسمية؟", "o": ["الخبر", "حرف الجر", "الفاعل", "المفعول به"], "a": 0, "ex": "المبتدأ والخبر ركنا الجملة الاسمية."}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "mc", "q": "يمكن أن تكتمل الجملة الاسمية بالمبتدأ وحده دون خبر.", "o": ["خطأ", "صواب"], "a": 0, "ex": "لا يتم المعنى إلا بالخبر.", "fix": true}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "mc", "q": "في «أمي طبيبةٌ» المبتدأ هو «أمي».", "o": ["صواب", "خطأ"], "a": 0, "ex": "«طبيبةٌ» خبر.", "fix": true}, {"ch": "الدرس الثاني: المبتدأ والخبر", "t": "tx", "q": "اكتب علامة رفع المبتدأ والخبر المفردين:", "a": ["الضمة", "ضمة"], "ex": "علامة الرفع الضمة."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "pk", "q": "اضغط على حرف الجر في الجملة:", "w": ["وضعتُ", "الكتابَ", "على", "المكتبِ"], "a": 2, "ex": "«على» حرف جر."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "pk", "q": "اضغط على الاسم المجرور في الجملة:", "w": ["سرتُ", "في", "الشارعِ"], "a": 2, "ex": "«الشارعِ» جاء بعد «في»."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "tx", "q": "اكتب حرف الجر في الجملة «شربتُ من الكوبِ»:", "a": ["من"], "ex": "«من» حرف جر."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "tx", "q": "اكتب الاسم المجرور في الجملة «جلسَ الطفلُ على الأرضِ»:", "a": ["الأرض", "الارض"], "ex": "الأرضِ مجرورة بحرف الجر «على»."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "ord", "q": "رتّب الكلمات لتكوّن جملة (فعل، فاعل، حرف جر، اسم مجرور):", "w": ["يمشي", "الولدُ", "في", "الحديقةِ"], "ex": "يمشي الولدُ في الحديقةِ."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "mt", "q": "حدّد نوع كل كلمة في «يقرأُ الطالبُ في المكتبةِ»:", "items": [["في", 0], ["المكتبةِ", 1], ["يقرأُ", 2]], "opts": ["حرف جر", "اسم مجرور", "فعل"], "ex": "«في» حرف جر، و«المكتبةِ» اسم مجرور، و«يقرأُ» فعل."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "ms", "q": "اختر حروف الجر فيما يأتي:", "o": ["إلى", "كتبَ", "عن", "الولدُ", "على"], "a": [0, 2, 4], "ex": "إلى، عن، على حروف جر."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "ms", "q": "اختر العبارات المضبوطة ضبطًا صحيحًا:", "o": ["في البيتِ", "من المدرسةُ", "إلى المسجدِ", "على الطاولةَ"], "a": [0, 2], "ex": "الاسم بعد حرف الجر مجرور بالكسرة."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "mc", "q": "الكسرة في آخر «عن الكذبِ» تدل على أن الاسم:", "o": ["مجرور", "مرفوع", "منصوب", "فعل"], "a": 0, "ex": "الاسم بعد حرف الجر مجرور."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "mc", "q": "أي عبارة مضبوطة ضبطًا صحيحًا؟", "o": ["نظرتُ إلى السماءِ", "نظرتُ إلى السماءُ", "نظرتُ إلى السماءَ", "نظرتُ إلى السماءْ"], "a": 0, "ex": "بعد «إلى» نجر الاسم بالكسرة."}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "mc", "q": "حرف الجر يدخل على الأسماء.", "o": ["صواب", "خطأ"], "a": 0, "ex": "مثل: في الصفِّ.", "fix": true}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "mc", "q": "الاسم المجرور في «خرجَ من البيتِ» هو «خرجَ».", "o": ["خطأ", "صواب"], "a": 0, "ex": "المجرور «البيتِ».", "fix": true}, {"ch": "الدرس الثالث: الاسم المجرور بحرف الجر", "t": "mc", "q": "أي الكلمات الآتية ليست حرف جر؟", "o": ["يلعبُ", "في", "على", "عن"], "a": 0, "ex": "«يلعبُ» فعل."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "mt", "q": "صنّف كل فعل: ماضٍ أم مضارع أم أمر؟", "items": [["كتبَ", 0], ["يلعبُ", 1], ["اجلسْ", 2], ["ذهبَ", 0], ["يقرأُ", 1]], "opts": ["ماضٍ", "مضارع", "أمر"], "ex": "الماضي حدث انتهى، المضارع حدث الآن أو بعده، الأمر طلب."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "mt", "q": "صنّف الأفعال الآتية:", "items": [["افتحْ", 2], ["فتحَ", 0], ["يفتحُ", 1]], "opts": ["ماضٍ", "مضارع", "أمر"], "ex": "افتحْ أمر، فتحَ ماضٍ، يفتحُ مضارع."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "ms", "q": "اختر الأفعال المضارعة:", "o": ["يكتبُ", "كتبَ", "ينامُ", "اكتبْ", "يأكلُ"], "a": [0, 2, 4], "ex": "تبدأ بحرف المضارعة (ي)."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "ms", "q": "اختر الأفعال التي تدل على زمن مضى:", "o": ["جلسَ", "يجلسُ", "سمعَ", "اسمعْ"], "a": [0, 2], "ex": "جلسَ وسمعَ ماضيان."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "tx", "q": "اكتب الفعل الماضي من الفعل «يكتبُ»:", "a": ["كتب"], "ex": "ماضي «يكتبُ» هو «كتبَ»."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "tx", "q": "اكتب فعل الأمر من الفعل «يجلسُ»:", "a": ["اجلس", "إجلس"], "ex": "أمر «يجلسُ» هو «اجلسْ»."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "tx", "q": "اكتب المضارع من الفعل «ذهبَ»:", "a": ["يذهب"], "ex": "مضارع «ذهبَ» هو «يذهبُ»."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "pk", "q": "اضغط على فعل الأمر في الجملة:", "w": ["ارسمْ", "لوحةً", "جميلةً"], "a": 0, "ex": "«ارسمْ» فيه طلب."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "pk", "q": "اضغط على الفعل المضارع في الجملة:", "w": ["تسقطُ", "الأمطارُ", "شتاءً"], "a": 0, "ex": "«تسقطُ» مضارع يبدأ بالتاء."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "ord", "q": "رتّب الكلمات لتكوّن جملة تبدأ بفعل أمر:", "w": ["اغسلْ", "يديكَ", "قبلَ", "الطعامِ"], "ex": "اغسلْ يديكَ قبلَ الطعامِ."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "mc", "q": "الفعل المناسب لكلمة «أمسِ» هو:", "o": ["ذهبَ", "يذهبُ", "اذهبْ", "ذاهبٌ"], "a": 0, "ex": "«أمسِ» زمن ماضٍ."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "mc", "q": "الفعل المناسب للجملة «... المعلمُ الدرسَ غدًا»:", "o": ["سيشرحُ", "شرحَ", "اشرحْ", "شارحٌ"], "a": 0, "ex": "«غدًا» زمن قادم فنستخدم المضارع."}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "mc", "q": "فعل الأمر يدل على حدث انتهى.", "o": ["خطأ", "صواب"], "a": 0, "ex": "فعل الأمر يطلب عمل شيء.", "fix": true}, {"ch": "الدرس الرابع: أنواع الفعل", "t": "mc", "q": "«يلعبُ» و«يجلسُ» فعلان مضارعان.", "o": ["صواب", "خطأ"], "a": 0, "ex": "كلاهما يبدأ بالياء.", "fix": true}, {"ch": "الدرس الخامس: الفاعل", "t": "pk", "q": "اضغط على الفاعل في الجملة:", "w": ["نامَ", "الطفلُ", "مبكرًا"], "a": 1, "ex": "الطفل هو من نامَ."}, {"ch": "الدرس الخامس: الفاعل", "t": "pk", "q": "اضغط على الفاعل في الجملة:", "w": ["سافرَ", "المهندسُ", "إلى", "الرياضِ"], "a": 1, "ex": "المهندس هو من سافر."}, {"ch": "الدرس الخامس: الفاعل", "t": "pk", "q": "اضغط على الفاعل في الجملة:", "w": ["يغردُ", "العصفورُ", "فوقَ", "الشجرةِ"], "a": 1, "ex": "العصفور هو من يغرد."}, {"ch": "الدرس الخامس: الفاعل", "t": "tx", "q": "اكتب الفاعل في الجملة «طارَ الطائرُ عاليًا»:", "a": ["الطائر"], "ex": "الطائرُ هو من طار."}, {"ch": "الدرس الخامس: الفاعل", "t": "tx", "q": "اكتب الفاعل في الجملة «تفتحتِ الزهرةُ»:", "a": ["الزهرة"], "ex": "الزهرةُ هي التي تفتحت."}, {"ch": "الدرس الخامس: الفاعل", "t": "tx", "q": "اكتب الفعل في الجملة «لعبَ سالمٌ كثيرًا»:", "a": ["لعب"], "ex": "«لعبَ» فعل ماضٍ."}, {"ch": "الدرس الخامس: الفاعل", "t": "ord", "q": "رتّب الكلمات لتكوّن جملة (فعل ثم فاعل ثم حرف جر واسم مجرور):", "w": ["جلسَ", "الضيفُ", "على", "الأريكةِ"], "ex": "جلسَ الضيفُ على الأريكةِ."}, {"ch": "الدرس الخامس: الفاعل", "t": "mt", "q": "حدّد كل كلمة: فعل أم فاعل؟", "items": [["حضرَ", 0], ["الضيفُ", 1], ["كتبتْ", 0], ["سلمى", 1]], "opts": ["فعل", "فاعل"], "ex": "حضرَ الضيفُ، كتبتْ سلمى."}, {"ch": "الدرس الخامس: الفاعل", "t": "ms", "q": "اختر الكلمات التي تصلح فاعلًا مضبوطًا في «حضرَ ...»:", "o": ["المعلمُ", "المعلمَ", "الطالبُ", "الطالبِ"], "a": [0, 2], "ex": "الفاعل مرفوع بالضمة."}, {"ch": "الدرس الخامس: الفاعل", "t": "ms", "q": "اختر الجمل التي فاعلها مضبوط بالضمة:", "o": ["جلسَ الولدُ", "جلسَ الولدَ", "نجحَ الطالبُ", "نجحَ الطالبِ"], "a": [0, 2], "ex": "الفاعل مرفوع."}, {"ch": "الدرس الخامس: الفاعل", "t": "mc", "q": "يأتي الفاعل في الجملة الفعلية مباشرة بعد:", "o": ["الفعل", "حرف الجر", "المبتدأ", "المفعول به"], "a": 0, "ex": "فعل ثم فاعل."}, {"ch": "الدرس الخامس: الفاعل", "t": "mc", "q": "في «يكتبُ الطالبُ» الفاعل هو «يكتبُ».", "o": ["خطأ", "صواب"], "a": 0, "ex": "الفاعل «الطالبُ».", "fix": true}, {"ch": "الدرس الخامس: الفاعل", "t": "mc", "q": "نسأل عن الفاعل بقولنا: من الذي قام بالفعل؟", "o": ["صواب", "خطأ"], "a": 0, "ex": "الجواب هو الفاعل.", "fix": true}, {"ch": "الدرس السادس: المفعول به", "t": "pk", "q": "اضغط على المفعول به في الجملة:", "w": ["يقطفُ", "الفلاحُ", "الثمارَ"], "a": 2, "ex": "الثمار وقع عليها القطف."}, {"ch": "الدرس السادس: المفعول به", "t": "pk", "q": "اضغط على المفعول به في الجملة:", "w": ["فتحتْ", "سلمى", "النافذةَ"], "a": 2, "ex": "النافذةَ وقع عليها الفتح."}, {"ch": "الدرس السادس: المفعول به", "t": "pk", "q": "اضغط على المفعول به في الجملة:", "w": ["قرأَ", "الطالبُ", "الكتابَ", "بهدوءٍ"], "a": 2, "ex": "الكتابَ وقعت عليه القراءة."}, {"ch": "الدرس السادس: المفعول به", "t": "tx", "q": "اكتب المفعول به في الجملة «أكلَ الولدُ الموزَ»:", "a": ["الموز"], "ex": "الموزَ."}, {"ch": "الدرس السادس: المفعول به", "t": "tx", "q": "اكتب المفعول به في الجملة «رأيتُ الأسدَ»:", "a": ["الأسد"], "ex": "الأسدَ."}, {"ch": "الدرس السادس: المفعول به", "t": "tx", "q": "اكتب الفاعل في الجملة «غسلَ الرجلُ السيارةَ»:", "a": ["الرجل"], "ex": "الرجلُ."}, {"ch": "الدرس السادس: المفعول به", "t": "ord", "q": "رتّب الكلمات لتكوّن جملة (فعل ثم فاعل ثم مفعول به):", "w": ["شاهدَ", "الأطفالُ", "الفيلمَ"], "ex": "شاهدَ الأطفالُ الفيلمَ."}, {"ch": "الدرس السادس: المفعول به", "t": "ord", "q": "رتّب الكلمات لتكوّن جملة (فعل ثم فاعل ثم مفعول به):", "w": ["كتبتْ", "ليلى", "الرسالةَ"], "ex": "كتبتْ ليلى الرسالةَ."}, {"ch": "الدرس السادس: المفعول به", "t": "mt", "q": "حدّد دور كل كلمة في «شربَ الولدُ الحليبَ»:", "items": [["شربَ", 0], ["الولدُ", 1], ["الحليبَ", 2]], "opts": ["فعل", "فاعل", "مفعول به"], "ex": "الولدُ فاعل، والحليبَ مفعول به."}, {"ch": "الدرس السادس: المفعول به", "t": "ms", "q": "اختر الجمل التي فيها مفعول به:", "o": ["حملَ الرجلُ الحقيبةَ", "نامَ الطفلُ", "الجوُّ جميلٌ", "بنى العاملُ الجدارَ"], "a": [0, 3], "ex": "الحقيبةَ والجدارَ وقع عليهما الفعل."}, {"ch": "الدرس السادس: المفعول به", "t": "ms", "q": "اختر الكلمات المضبوطة لتكون مفعولًا به في «شاهدتُ ...»:", "o": ["الطائرَ", "الطائرُ", "القمرَ", "القمرِ"], "a": [0, 2], "ex": "المفعول به منصوب بالفتحة."}, {"ch": "الدرس السادس: المفعول به", "t": "mc", "q": "أي كلمة مضبوطة ضبطًا صحيحًا لتكون مفعولًا به في «سقى الفلاحُ ...»؟", "o": ["الأشجارَ", "الأشجارُ", "الأشجارِ", "الأشجارْ"], "a": 0, "ex": "المفعول به منصوب."}, {"ch": "الدرس السادس: المفعول به", "t": "mc", "q": "المفعول به هو ما يقع عليه فعل الفاعل.", "o": ["صواب", "خطأ"], "a": 0, "ex": "مثل: الدرسَ.", "fix": true}, {"ch": "الدرس السادس: المفعول به", "t": "mc", "q": "في «ذهبَ الولدُ» يوجد مفعول به.", "o": ["خطأ", "صواب"], "a": 0, "ex": "لا يوجد ما وقع عليه الفعل.", "fix": true}];
+const HINT={"الدرس الأول: أنواع الكلمة والجملة": "الكلمة ثلاثة أنواع: <b>اسم</b> (يدل على إنسان أو حيوان أو نبات أو جماد أو مكان مثل: طالب، أسد، مكتبة)، و<b>فعل</b> (يدل على حدث في زمن مثل: كتبَ، يلعبُ)، و<b>حرف</b> (لا يكتمل معناه إلا مع غيره مثل: في، من، على).<br>الجملة <b>الاسمية</b> تبدأ باسم: الشمسُ مشرقةٌ. والجملة <b>الفعلية</b> تبدأ بفعل: كتبَ أحمدُ الدرسَ.", "الدرس الثاني: المبتدأ والخبر": "الجملة الاسمية تتكون من ركنين: <b>المبتدأ</b> وهو الاسم الذي نبدأ به ونتحدث عنه، و<b>الخبر</b> وهو ما نخبر به عن المبتدأ ويتم به المعنى.<br>مثال: الطقسُ جميلٌ (المبتدأ: الطقسُ، الخبر: جميلٌ). وكلاهما مرفوع وعلامة رفعه الضمة.", "الدرس الثالث: الاسم المجرور بحرف الجر": "من حروف الجر: <b>في، من، إلى، على، عن</b>. الاسم الذي يأتي بعد حرف الجر يكون <b>مجرورًا</b> وعلامة جره <b>الكسرة</b>.<br>مثال: جلستُ على الكرسيِّ (حرف الجر: على، الاسم المجرور: الكرسيِّ).", "الدرس الرابع: أنواع الفعل": "الفعل ثلاثة أنواع: <b>ماضٍ</b> (حدث وقع وانتهى: كتبَ)، و<b>مضارع</b> (يحدث الآن أو سيحدث، ويبدأ غالبًا بأحد حروف أ ن ي ت: يكتبُ)، و<b>أمر</b> (يُطلب به عمل شيء: اكتبْ).", "الدرس الخامس: الفاعل": "<b>الفاعل</b> اسم مرفوع يدل على من قام بالفعل، ويأتي بعد الفعل، وعلامة رفعه الضمة.<br>مثال: كتبَ الطالبُ الدرسَ (الفعل: كتبَ، الفاعل: الطالبُ). اسأل: من الذي قام بالفعل؟", "الدرس السادس: المفعول به": "<b>المفعول به</b> اسم منصوب يقع عليه فعل الفاعل، وعلامة نصبه الفتحة.<br>مثال: كتبَ الطالبُ الدرسَ (المفعول به: الدرسَ). اسأل: ماذا أو من وقع عليه الفعل؟"};
+const app=document.getElementById('app');
+const hs=new Set();
+let order,ans,cur,chk,warned=false;
+const norm=s=>String(s).replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const TYPE={mc:'اختر الإجابة الصحيحة',pk:'اضغط على الكلمة المطلوبة',tx:'اكتب إجابتك',ord:'رتّب الكلمات',mt:'اختر لكل عنصر ما يناسبه',ms:'اختر كل الإجابات الصحيحة'};
+const ok=(q,a)=>{
+  if(a===null||a===undefined)return false;
+  switch(q.t){
+    case'mc':case'pk':return a===q.a;
+    case'tx':return q.a.some(x=>norm(x)===norm(a));
+    case'ord':return a.length===q.w.length&&a.every((v,k)=>v===k);
+    case'mt':return a.length===q.items.length&&a.every((v,k)=>v===q.items[k][1]);
+    case'ms':return a.length===q.a.length&&[...a].sort().join()===[...q.a].sort().join();
+  }
+  return false;
+};
+const fmt=(q,a)=>{
+  if(a===null||a===undefined)return '—';
+  switch(q.t){
+    case'mc':return q.o[a];
+    case'pk':return q.w[a];
+    case'tx':return esc(a);
+    case'ord':return a.map(k=>q.w[k]).join(' ');
+    case'mt':return q.items.map((it,k)=>it[0]+' ← '+(a[k]==null?'—':q.opts[a[k]])).join(' · ');
+    case'ms':return a.map(k=>q.o[k]).join('، ');
+  }
+};
+const corr=q=>{
+  switch(q.t){
+    case'mc':return q.o[q.a];
+    case'pk':return q.w[q.a];
+    case'tx':return q.a[0];
+    case'ord':return q.w.join(' ');
+    case'mt':return q.items.map(it=>it[0]+' ← '+q.opts[it[1]]).join(' · ');
+    case'ms':return q.a.map(k=>q.o[k]).join('، ');
+  }
+};
+function start(){
+  order=Q.map((q,i)=>{
+    let o=null,s=null;
+    if(q.t==='mc'){o=q.o.map((x,k)=>k);if(!q.fix)o=shuf(o)}
+    if(q.t==='ms')o=shuf(q.o.map((x,k)=>k));
+    if(q.t==='ord'){s=q.w.map((x,k)=>k);let t=0;do{s=shuf(s);t++}while(q.w.length>1&&s.every((v,k)=>v===k)&&t<30)}
+    return{i,o,s};
+  });
+  ans=Array(Q.length).fill(null);chk={};cur=0;hs.clear();warned=false;
+  home();
+}
+function home(){
+  app.innerHTML=`<h1>اختبار لغتي (2) – الصف الرابع الابتدائي</h1>
+  <div class="card"><div class="mut">الفصل الدراسي الأول · قواعد اللغة العربية · المنهج السعودي</div>
+  <p>يضم الاختبار <b>${Q.length} سؤالًا</b> على الدروس: أنواع الكلمة والجملة، والمبتدأ والخبر، والاسم المجرور بحرف الجر، وأنواع الفعل، والفاعل، والمفعول به.</p>
+  <p class="mut">أنواع الأسئلة: اختيار من متعدد، كتابة الإجابة، ترتيب الكلمات، تصنيف وتوصيل، اختيار أكثر من إجابة، وتحديد الكلمة في الجملة. زر «💡 تلميح» يشرح الدرس، ويُفتح تلقائيًا عند الخطأ.</p>
+  <button id="go">ابدأ الاختبار</button></div>`;
+  document.getElementById('go').onclick=()=>{cur=0;show()};
+}
+function check(auto){
+  const q=Q[order[cur].i];
+  if(ans[cur]===null){if(!auto){chk[cur]='empty';show()}return}
+  const r=ok(q,ans[cur]);
+  chk[cur]=r?'ok':'no';
+  if(!r)hs.add(cur);
+  show();
+}
+function setAns(v){ans[cur]=v;delete chk[cur]}
+function show(){
+  const {i,o,s}=order[cur],q=Q[i];
+  const a=ans[cur];
+  let body='';
+  if(q.t==='mc')body=o.map(k=>`<button class="opt${a===k?' sel':''}" data-k="${k}">${q.o[k]}</button>`).join('');
+  else if(q.t==='pk')body=`<div class="pk">${q.w.map((w,k)=>`<button class="chip${a===k?' sel':''}" data-k="${k}">${w}</button>`).join('')}</div>`;
+  else if(q.t==='tx')body=`<input class="txt" id="in" autocomplete="off" autocapitalize="off" placeholder="اكتب الإجابة هنا" value="${esc(a??'')}">`;
+  else if(q.t==='ord'){
+    const sel=a||[];
+    body=`<div class="mut">جملتك (اضغط على كلمة لإزالتها):</div><div class="ans">${sel.length?sel.map((k,p)=>`<button class="chip sel" data-r="${p}">${q.w[k]}</button>`).join(''):'<span class="mut">اضغط على الكلمات بالترتيب الصحيح</span>'}</div><div class="pk">${s.filter(k=>!sel.includes(k)).map(k=>`<button class="chip" data-a="${k}">${q.w[k]}</button>`).join('')}</div>${sel.length?'<button class="sec small" id="clr">مسح الكل</button>':''}`;
+  }
+  else if(q.t==='mt')body=q.items.map((it,k)=>`<div class="mtr"><b>${it[0]}</b><select data-k="${k}"><option value="">اختر…</option>${q.opts.map((x,n)=>`<option value="${n}"${a&&a[k]===n?' selected':''}>${x}</option>`).join('')}</select></div>`).join('');
+  else if(q.t==='ms'){
+    const sel=a||[];
+    body=o.map(k=>`<button class="opt${sel.includes(k)?' sel':''}" data-k="${k}">${sel.includes(k)?'☑':'☐'} ${q.o[k]}</button>`).join('');
+  }
+  const needCk=q.t==='tx'||q.t==='ms'||q.t==='ord'||q.t==='mt';
+  const fb=chk[cur]==='ok'?'<div class="fb ok">✔ إجابة صحيحة</div>':chk[cur]==='no'?'<div class="fb no">✘ إجابة غير صحيحة، راجع التلميح وحاول مرة أخرى</div>':chk[cur]==='empty'?'<div class="fb no">اكتب أو اختر إجابتك أولًا</div>':'';
+  app.innerHTML=`<div class="mut">السؤال ${cur+1} من ${Q.length}</div><div class="bar"><i style="width:${cur/Q.length*100}%"></i></div>
+  <div class="card"><span class="tag">${q.ch}</span> <span class="tag" style="background:#fff3d6;color:#8a5a00">${TYPE[q.t]}</span><div class="q">${q.q}</div>${body}${needCk?'<button class="sec" id="ck" style="width:100%;margin-top:10px">تحقق من إجابتي</button>':''}${fb}</div>
+  <button class="sec" id="hb" style="width:100%;margin:8px 0">${hs.has(cur)?'🙈 إخفاء التلميح':'💡 تلميح: شرح الدرس'}</button>${hs.has(cur)?`<div class="hint"><b>💡 تذكّر الدرس</b><div style="margin-top:6px;line-height:1.9">${HINT[q.ch]}</div></div>`:''}
+  <div class="row"><button class="sec" id="pv" ${cur?'':'disabled'}>السابق</button><button id="nx">${cur===Q.length-1?'إنهاء الاختبار':'التالي'}</button></div>`;
+  if(q.t==='mc'||q.t==='pk')app.querySelectorAll('.opt,.chip').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;setAns(k);if(k!==q.a)hs.add(cur);show()});
+  if(q.t==='tx'){
+    const inp=document.getElementById('in');
+    inp.oninput=()=>{const v=inp.value.trim();ans[cur]=v===''?null:v;delete chk[cur]};
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();check()}};
+  }
+  if(q.t==='ord'){
+    app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const n=[...(ans[cur]||[]),+b.dataset.a];setAns(n);if(n.length===q.w.length)check(true);else show()});
+    app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const n=(ans[cur]||[]).filter((x,p)=>p!==+b.dataset.r);setAns(n.length?n:null);show()});
+    const c=document.getElementById('clr');if(c)c.onclick=()=>{setAns(null);show()};
+  }
+  if(q.t==='mt')app.querySelectorAll('select').forEach(sl=>sl.onchange=()=>{
+    const arr=[...(ans[cur]||Array(q.items.length).fill(null))];
+    arr[+sl.dataset.k]=sl.value===''?null:+sl.value;
+    setAns(arr.every(x=>x===null)?null:arr);
+    if(arr.every(x=>x!==null))check(true);else show();
+  });
+  if(q.t==='ms')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const k=+b.dataset.k,sel=a||[];
+    const n=sel.includes(k)?sel.filter(x=>x!==k):[...sel,k];
+    setAns(n.length?n:null);show();
+  });
+  const ck=document.getElementById('ck');if(ck)ck.onclick=()=>check();
+  document.getElementById('hb').onclick=()=>{hs.has(cur)?hs.delete(cur):hs.add(cur);show()};
+  document.getElementById('pv').onclick=()=>{cur--;show()};
+  document.getElementById('nx').onclick=()=>{if(cur===Q.length-1)finish();else{cur++;show()}};
+}
+function finish(){
+  const un=ans.filter(a=>a===null).length;
+  if(un&&!warned){
+    warned=true;
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML=`<b>تنبيه:</b> يوجد ${un} سؤال بدون إجابة. اضغط «إنهاء الاختبار» مرة أخرى للتسليم أو عُد للسابق لإكمالها.`;
+    app.insertBefore(d,app.querySelector('.row'));return;
+  }
+  render();
+}
+function render(){
+  warned=false;
+  let sc=0;const by={};
+  Q.forEach((q,i)=>{const r=ok(q,ans[i]);if(r)sc++;by[q.ch]=by[q.ch]||[0,0];by[q.ch][1]++;if(r)by[q.ch][0]++});
+  const p=Math.round(sc/Q.length*100);
+  const msg=p>=90?'ممتاز! أداء رائع':p>=75?'جيد جدًا، استمر':p>=50?'جيد، راجع الأسئلة الخاطئة':'تحتاج إلى مزيد من التدريب، راجع الدروس وأعد المحاولة';
+  app.innerHTML=`<h1>نتيجة الاختبار</h1><div class="card"><div class="score">${sc} / ${Q.length}</div><div style="text-align:center;font-weight:700">${p}% · ${msg}</div></div>
+  <div class="card"><b>الأداء حسب الدرس</b>${Object.entries(by).map(([k,v])=>`<div class="chr"><span>${k}</span><b>${v[0]} / ${v[1]}</b></div>`).join('')}</div>
+  <div class="card"><b>مراجعة الإجابات</b>${Q.map((q,i)=>{const r=ok(q,ans[i]);return `<div class="rv ${r?'ok':'no'}"><div><b>${i+1}.</b> ${q.q}${q.t==='pk'?` <span class="mut">«${q.w.join(' ')}»</span>`:''}</div><div>إجابتك: ${fmt(q,ans[i])} ${r?'✔':'✘'}</div>${r?'':`<div>الصحيحة: ${corr(q)}</div>`}<div class="mut">${q.ex||''}</div></div>`}).join('')}</div>
+  <div class="row"><button id="re">إعادة الاختبار</button></div>`;
+  window.scrollTo(0,0);
+  document.getElementById('re').onclick=start;
+}
+start();
+
+</script>
+</body>
+</html>
