@@ -1707,8 +1707,9 @@ msPush();
     /* الممشى اليومي: متوسط كل القراءات المسجّلة (حتى آخر 90 يوماً) = فرق العداد ÷ عدد الأيام */
     var now = Date.now(); M.daily = null; M.dailyDays = 0; M.dailyKm = 0;
     if (pts.length > 1){ var t0 = Math.max(pts[0].t, pts[pts.length - 1].t - 90 * 864e5), span = (pts[pts.length - 1].t - t0) / 864e5; if (span >= 1){ M.dailyKm = Math.max(0, M.top - M.odoAt(t0)); M.dailyDays = Math.round(span); M.daily = M.dailyKm / span; } }
-    M.est = null; M.cur = M.top;
+    M.est = null; M.cur = M.top; M.baseMs = 0;
     var baseMs = lastOdoMs(M); M.allSvcs.forEach(function(x){ var v = Date.parse(String(x.ts || "")); if (num(x.odo) != null && isFinite(v) && v > baseMs && v <= now + 6e4) baseMs = v; });
+    M.baseMs = baseMs;
     if (M.daily > 0 && M.top != null && baseMs > 0){ var stp = Math.min(EST_MAX, Math.floor((now - baseMs) / (EST_H * 36e5)));
       if (stp > 0){ var per = M.daily * EST_H / 24; M.est = {o:Math.round(M.top + per * stp), km:Math.round(per * stp), steps:stp, per:per, base:M.top, baseMs:baseMs, capped:stp >= EST_MAX}; M.cur = M.est.o; } }
     /* الاستهلاك: لترات كل تعبئة تُحسب على المسافة حتى التعبئة التي بعدها */
@@ -2063,9 +2064,23 @@ msPush();
   try { if (pushOk() && lsGet("fuel-push-ep")) navigator.serviceWorker.ready.then(function(r){ return r.pushManager.getSubscription(); }).then(function(sub){
     if (!sub){ lsPut("fuel-push-ep", ""); lsPut("fuel-push-due", ""); } else if (sub.endpoint !== lsGet("fuel-push-ep")){ lsPut("fuel-push-ep", sub.endpoint); lsPut("fuel-push-due", ""); }
   }).catch(function(){}); } catch(e){}
+  /* ملخص ودجت الآيفون (Scriptable): يُحفظ كمستند settings/widget فيُرفع مع المزامنة، ويُكتب فقط عند تغيّر الأرقام الحقيقية.
+     الودجت يكمل التقدير كل 3 ساعات بنفسه من الأساس المحفوظ هنا */
+  function widgetSync(M){
+    if (!M.car || !M.cid) return;
+    var nx = M.next, ek = M.est ? M.est.km : 0, oil = M.items.filter(function(o){ return o.id === "oil"; })[0], r = function(v){ return v == null ? null : Math.round(v); };
+    var w = {v:1, car:M.name || "", base:r(M.top), baseMs:M.baseMs || 0, daily:M.daily ? Math.round(M.daily * 10) / 10 : null, h:EST_H, max:EST_MAX,
+      range:nx && nx.range ? r(nx.range) : null, remBase:nx && nx.range ? r(nx.range - nx.since + ek) : null,
+      oil:oil && oil.last ? {name:oil.name, remBase:oil.remKm != null ? r(oil.remKm + ek) : null, every:oil.km || null, due:oil.dueDate || null} : null,
+      lastFill:M.lastF ? String(M.lastF.ts).slice(0,10) : null};
+    var old = store["settings/widget"], cmp = function(o){ if (!o) return ""; var c = Object.assign({}, o); delete c.at; return JSON.stringify(c); };
+    if (cmp(old) === cmp(w)) return;
+    w.at = Date.now(); store["settings/widget"] = w;
+    try { touch("settings/widget"); persist(); } catch(e){}
+  }
   var lastM = null;
   function draw(){
-    var M = lastM = model(); badge(M);
+    var M = lastM = model(); badge(M); try { widgetSync(M); } catch(e){}
     $("v3-in").innerHTML = cur === "log" ? rLog(M) : cur === "mnt" ? rMnt(M) : cur === "stat" ? rStat(M) : rHome(M);
     /* المقاسات تُضبط بالسكربت لأن سياسة أمان الصفحة تمنع الأنماط المضمّنة */
     [].forEach.call(v3.querySelectorAll(".pb i[data-w]"), function(b){ b.style.width = b.dataset.w + "%"; });
