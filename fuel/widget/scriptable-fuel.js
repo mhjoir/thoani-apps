@@ -48,17 +48,23 @@ async function load(code) {
   return { err: "تعذّر الاتصال" };
 }
 
-// التقدير كل 3 ساعات بعد آخر قراءة حقيقية، بنفس حساب التطبيق
+// التقدير مرتين يومياً (8:15 ص و5:30 م) بعد آخر قراءة حقيقية، بنفس حساب التطبيق
+function slotTimes(baseMs, max, slots) {
+  const out = [], d = new Date(baseMs); d.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 10; i++) { for (const m of slots) { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime(); if (t > baseMs && out.length < max + 1) out.push(t); } d.setDate(d.getDate() + 1); }
+  return out;
+}
 function calc(w) {
-  const h = w.h || 3, max = w.max || 56, per = w.daily ? w.daily * h / 24 : 0;
-  const steps = w.baseMs && per ? Math.max(0, Math.min(max, Math.floor((Date.now() - w.baseMs) / (h * 3600e3)))) : 0;
+  const slots = w.slots || [495, 1050], max = w.max || 14, per = w.daily ? w.daily / slots.length : 0;
+  const all = w.baseMs && per ? slotTimes(w.baseMs, max, slots) : [], now = Date.now();
+  const steps = all.filter(t => t <= now).slice(0, max).length;
   const add = per * steps, o = {};
   o.odo = w.base != null ? Math.round(w.base + add) : null;
   o.est = steps > 0;
   if (w.remBase != null) { const r = w.remBase - add; o.rem = Math.max(0, Math.round(r)); o.over = r <= 0; o.pct = w.range ? Math.max(0, Math.min(1, r / w.range)) : null; }
   if (w.oil && w.oil.remBase != null) o.oil = Math.round(w.oil.remBase - add);
   if (w.oil && w.oil.due) o.oilDays = Math.round((new Date(w.oil.due + "T12:00") - Date.now()) / 864e5);
-  o.next = w.baseMs && per && steps < max ? new Date(w.baseMs + (steps + 1) * h * 3600e3) : null;
+  o.next = steps < max && all[steps] ? new Date(all[steps] + 60e3) : null;
   return o;
 }
 function oilText(o) {
@@ -111,7 +117,7 @@ function homeWidget(res, fam) {
     txt(b, "العداد" + (o.est ? " ≈" : ""), 12, C.mut, false);
     txt(b, o.odo != null ? n0(o.odo) + " كم" : "—", 17, C.ink, true);
     w.addSpacer();
-    txt(w, (v.car ? v.car + " · " : "") + (o.est ? "العداد تقديري ويتحدّث كل 3 ساعات" : "آخر قراءة حقيقية"), 10, C.mut, false);
+    txt(w, (v.car ? v.car + " · " : "") + (o.est ? "العداد تقديري ويتحدّث 8:15 ص و5:30 م" : "آخر قراءة حقيقية"), 10, C.mut, false);
   } else {
     txt(w, "الباقي للتعبئة", 11, C.mut, false);
     const big = w.addStack(); big.bottomAlignContent();
