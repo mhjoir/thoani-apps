@@ -1,5 +1,5 @@
 /* دفتر البنزين: تشغيل بدون اتصال. غيّر رقم النسخة عند كل تحديث للملفات. */
-var CACHE = "fuel-log-v13", PRE = "fuel-log-";
+var CACHE = "fuel-log-v14", PRE = "fuel-log-";
 var SHELL = ["./", "index.html", "standalone.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 
 self.addEventListener("install", function(e){
@@ -30,6 +30,11 @@ self.addEventListener("fetch", function(e){
    الأولوية: عند 50 كم فأقل تنبيه البنزين ورقمه على الأيقونة، وفيما عدا ذلك تنبيه تسجيل العداد. */
 self.addEventListener("push", function(e){
   e.waitUntil(caches.open("fuelstate-v1").then(function(c){ return c.match("./__state"); }).then(function(r){ return r ? r.json() : null; }).catch(function(){ return null; }).then(function(st){
+    /* الباقي التقديري وقت وصول الإشعار: ينقص منه ممشى كل 3 ساعات مرّت منذ آخر قراءة حقيقية (حتى 7 أيام) */
+    if (st && st.est && st.est.rem0 != null && st.est.per > 0 && st.est.baseMs > 0){
+      var k = Math.max(0, Math.min(st.est.max || 56, Math.floor((Date.now() - st.est.baseMs) / ((st.est.h || 3) * 36e5))));
+      st.rem = Math.max(0, st.est.rem0 - st.est.per * k);
+    }
     var low = st && st.rem != null && st.rem <= 50;
     var title = low ? "البنزين: باقي " + Math.round(st.rem) + " كم" : "سجّل قراءة العداد";
     var body = low ? "اقترب موعد التعبئة، وسجّل قراءة العداد." : "مرّت أكثر من 6 ساعات على آخر قراءة للعداد.";

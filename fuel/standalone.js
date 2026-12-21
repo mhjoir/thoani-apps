@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "92";
+var VERSION = "93";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "fuel";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1656,6 +1656,9 @@ msPush();
   function calSet(cid, v){ var o = calAll(); if (v) o[cid || "_"] = v; else delete o[cid || "_"]; try { localStorage.setItem("fuel-rem-cal", JSON.stringify(o)); } catch(e){} }
   /* بداية التسجيل: معيار كل الإحصائيات والرسوم */
   var STAT_START = "2026-11-01";
+  /* العداد التقديري: كل 3 ساعات بعد آخر قراءة حقيقية يُضاف ثُمن متوسط الممشى اليومي، لمدة أقصاها 7 أيام.
+     لا يُحفظ في السجلات ولا يدخل في حساب المتوسط، ولا يمنع أي قراءة حقيقية؛ أول قراءة حقيقية تحلّ محله */
+  var EST_H = 3, EST_MAX = 56;
   function $(id){ return document.getElementById(id); }
   function esc(x){ return String(x).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function n0(x){ return Number(x).toLocaleString("en-US", {maximumFractionDigits:0}); }
@@ -1704,6 +1707,10 @@ msPush();
     /* الممشى اليومي: متوسط كل القراءات المسجّلة (حتى آخر 90 يوماً) = فرق العداد ÷ عدد الأيام */
     var now = Date.now(); M.daily = null; M.dailyDays = 0; M.dailyKm = 0;
     if (pts.length > 1){ var t0 = Math.max(pts[0].t, pts[pts.length - 1].t - 90 * 864e5), span = (pts[pts.length - 1].t - t0) / 864e5; if (span >= 1){ M.dailyKm = Math.max(0, M.top - M.odoAt(t0)); M.dailyDays = Math.round(span); M.daily = M.dailyKm / span; } }
+    M.est = null; M.cur = M.top;
+    var baseMs = lastOdoMs(M); M.allSvcs.forEach(function(x){ var v = Date.parse(String(x.ts || "")); if (num(x.odo) != null && isFinite(v) && v > baseMs && v <= now + 6e4) baseMs = v; });
+    if (M.daily > 0 && M.top != null && baseMs > 0){ var stp = Math.min(EST_MAX, Math.floor((now - baseMs) / (EST_H * 36e5)));
+      if (stp > 0){ var per = M.daily * EST_H / 24; M.est = {o:Math.round(M.top + per * stp), km:Math.round(per * stp), steps:stp, per:per, base:M.top, baseMs:baseMs, capped:stp >= EST_MAX}; M.cur = M.est.o; } }
     /* الاستهلاك: لترات كل تعبئة تُحسب على المسافة حتى التعبئة التي بعدها */
     var fo = M.fills.filter(function(f){ return num(f.odo) != null; }); M.iv = [];
     for (var i = 1; i < fo.length; i++){ var dist = Number(fo[i].odo) - Number(fo[i - 1].odo), L = fo[i - 1].L; if (dist > 0) M.iv.push({d:String(fo[i].ts).slice(0,10), dist:dist, amt:num(fo[i - 1].amount) || 0, L:L, kml:L > 0 ? dist / L : null, id:fo[i].id}); }
@@ -1731,11 +1738,11 @@ msPush();
        الموعد = تاريخ آخر قراءة + الباقي ÷ متوسط الممشى اليومي */
     M.next = null;
     if (M.lastF && num(M.lastF.odo) != null && M.top != null){
-      var range = num(M.lastF.range) > 0 ? Number(M.lastF.range) : (M.lastF.L > 0 && M.kmlAll ? M.lastF.L * M.kmlAll : null), since = Math.max(0, M.top - Number(M.lastF.odo));
+      var range = num(M.lastF.range) > 0 ? Number(M.lastF.range) : (M.lastF.L > 0 && M.kmlAll ? M.lastF.L * M.kmlAll : null), since = Math.max(0, M.cur - Number(M.lastF.odo));
       /* تصحيح يدوي: الباقي كما تعرضه شاشة السيارة عند قراءة عداد معيّنة. يسري لهذه التعبئة فقط، ثم يُنقص منه ما يُمشى بعده */
       var cal = calGet(M.cid), calOn = false;
-      if (cal && cal.fill === M.lastF.id && num(cal.rem) != null && num(cal.odo) != null && Number(cal.odo) >= Number(M.lastF.odo) && Number(cal.odo) <= M.top){ range = (Number(cal.odo) - Number(M.lastF.odo)) + Number(cal.rem); calOn = true; }
-      if (range){ var rem = range - since, over = rem <= 0, fd = String(M.lastF.ts).slice(0,10), anchor = M.topDay && M.topDay > fd ? M.topDay : fd, today = todayS(), dt = null, dn = null, last = null;
+      if (cal && cal.fill === M.lastF.id && num(cal.rem) != null && num(cal.odo) != null && Number(cal.odo) >= Number(M.lastF.odo)){ range = (Number(cal.odo) - Number(M.lastF.odo)) + Number(cal.rem); calOn = true; since = Math.max(since, Number(cal.odo) - Number(M.lastF.odo)); }
+      if (range){ var rem = range - since, over = rem <= 0, fd = String(M.lastF.ts).slice(0,10), anchor = M.est ? todayS() : M.topDay && M.topDay > fd ? M.topDay : fd, today = todayS(), dt = null, dn = null, last = null;
         if (M.daily > 0){ var e = new Date(anchor + "T12:00"); e.setDate(e.getDate() + Math.max(0, Math.round(Math.max(0, rem) / M.daily))); dt = dS(e); if (dt < today) dt = today; dn = Math.round((new Date(dt + "T12:00") - new Date(today + "T12:00")) / 864e5); last = Math.round(range / M.daily); }
         M.next = {range:range, since:since, rem:Math.max(0, rem), extra:over ? -rem : 0, over:over, pct:Math.max(0, Math.min(100, rem / range * 100)), days:dn, date:dt, lasts:last, anchor:anchor, stale:anchor < today, fromDash:!calOn && num(M.lastF.range) > 0, cal:calOn ? cal : null}; }
       else M.next = {since:since};
@@ -1753,7 +1760,7 @@ msPush();
       var last = null; M.allSvcs.forEach(function(s){ if (s.itemId === it.id) last = s; });
       var o = {id:it.id, name:it.name, km:it.km, months:it.months, last:last, remKm:null, remDays:null, dueDate:null, estDate:null, pct:null, st:"none"};
       if (!last) return o;
-      if (it.km > 0 && num(last.odo) != null && M.top != null) o.remKm = Number(last.odo) + it.km - M.top;
+      if (it.km > 0 && num(last.odo) != null && M.cur != null) o.remKm = Number(last.odo) + it.km - M.cur;
       if (it.months > 0){ var dd = new Date(String(last.ts).slice(0,10) + "T12:00"); dd.setMonth(dd.getMonth() + it.months); o.dueDate = dS(dd); o.remDays = Math.round((dd.getTime() - new Date(todayS() + "T12:00").getTime()) / 864e5); }
       var eKm = o.remKm != null && M.daily > 0 ? o.remKm / M.daily : null, e = eKm != null && o.remDays != null ? Math.min(eKm, o.remDays) : eKm != null ? eKm : o.remDays;
       if (e != null){ var z = new Date(); z.setDate(z.getDate() + Math.round(e)); o.estDate = dS(z); o.estDays = Math.round(e); }
@@ -1868,15 +1875,22 @@ msPush();
   function odoLine(o, M){
     if (!o.last) return "";
     var at = num(o.last.odo), p = ["آخر تغيير " + dShort(o.last.ts) + (at != null ? " عند " + n0(at) + " كم" : "")];
-    if (M.top != null) p.push("العداد الآن " + n0(M.top) + " كم");
-    if (at != null && M.top != null && M.top >= at) p.push("مشيت " + n0(M.top - at) + " كم");
+    if (M.cur != null) p.push("العداد الآن " + (M.est ? "≈ " : "") + n0(M.cur) + " كم" + (M.est ? " تقديرياً" : ""));
+    if (at != null && M.cur != null && M.cur >= at) p.push("مشيت " + n0(M.cur - at) + " كم");
     return '<small>' + esc(p.join(" · ")) + '</small>';
   }
   var ST = {due:["حان", "w"], near:["اقترب", "w"], ok:["جيد", "g"], none:["غير مسجّل", "n"]};
+  function hrs(n){ return n === 1 ? "ساعة" : n === 2 ? "ساعتين" : n + (n > 10 ? " ساعة" : " ساعات"); }
+  function estLine(M){ var e = M.est; if (!e) return "";
+    return "العداد التقديري الآن ≈ " + n0(M.cur) + " كم: آخر قراءة " + n0(e.base) + " + " + n0(e.km) + " كم في " + hrs(e.steps * EST_H) + (e.capped ? " (توقف التقدير بعد 7 أيام)" : "") + ". سجّل العداد ليتحدّث بدقة"; }
+  /* صفوف العداد التقديري منذ آخر قراءة حقيقية، الأحدث أولاً (آخر 8) */
+  function estRows(M){ var e = M.est, out = []; if (!e) return out;
+    for (var k = e.steps; k >= 1 && out.length < 8; k--){ var t = new Date(e.baseMs + k * EST_H * 36e5); out.push({o:Math.round(e.base + e.per * k), t:dS(t) + "T" + pad(t.getHours()) + ":" + pad(t.getMinutes())}); }
+    return out; }
 
   function rHome(M){
     var tail = "";
-    var h = '<div class="hd"><div><h1>دفتر البنزين</h1><p class="sub">' + esc(M.car ? M.name + (M.top != null ? " · العداد " + n0(M.top) + " كم" : "") : "لم تُضف سيارة بعد") + '</p></div><span class="hb"><button type="button" class="gb" data-sync="1" aria-label="مزامنة الآن">' + ico(I.sync, 21) + '</button><button type="button" class="gb" data-set="1" aria-label="الإعدادات وصفحة السيارة">' + ico(I.gear, 21) + '</button></span></div>';
+    var h = '<div class="hd"><div><h1>دفتر البنزين</h1><p class="sub">' + esc(M.car ? M.name + (M.cur != null ? " · العداد " + (M.est ? "≈ " : "") + n0(M.cur) + " كم" + (M.est ? " (تقديري)" : "") : "") : "لم تُضف سيارة بعد") + '</p></div><span class="hb"><button type="button" class="gb" data-sync="1" aria-label="مزامنة الآن">' + ico(I.sync, 21) + '</button><button type="button" class="gb" data-set="1" aria-label="الإعدادات وصفحة السيارة">' + ico(I.gear, 21) + '</button></span></div>';
     if (syncMsg) h += '<div class="sm" role="status">' + esc(syncMsg) + '</div>';
     var due = false; try { due = S.odoDue(); } catch(e){}
     if (due) h += '<button type="button" class="al" data-add="odo">' + ico(I.gauge) + '<span>سجّل قراءة العداد ليبقى التقدير دقيقاً</span>' + ico(I.chev, 18) + '</button>';
@@ -1890,7 +1904,7 @@ msPush();
         '<div class="pb lv-' + lv + '"><i data-w="' + nx.pct + '"></i></div>' +
         (nx.over ? '<div class="rw mu"><span>تجاوزت التقدير بـ <b>' + n0(nx.extra) + '</b> كم؛ الباقي من احتياطي الخزان</span></div>' : '<div class="rw mu"><span>في الخزان نحو <b>' + n0(nx.pct) + '%</b></span><span>مشيت <b>' + n0(nx.since) + '</b> من <b>' + n0(nx.range) + '</b> كم</span></div>') +
         (when ? '<div class="sm">' + esc(when) + '</div>' : '') +
-        (nx.stale ? '<div class="sm">آخر قراءة للعداد ' + esc(dShort(nx.anchor)) + '؛ سجّل العداد ليتحدّث التقدير</div>' : '') + lastNote + '</button>';
+        (M.est ? '<div class="sm">' + esc(estLine(M)) + '</div>' : nx.stale ? '<div class="sm">آخر قراءة للعداد ' + esc(dShort(nx.anchor)) + '؛ سجّل العداد ليتحدّث التقدير</div>' : '') + lastNote + '</button>';
       h += '<button type="button" class="btn" data-cal="1">' + (nx.cal ? 'الباقي مصحَّح حسب شاشة السيارة · تعديل' : 'تصحيح الباقي حسب شاشة السيارة') + '</button>';
     } else h += '<div class="card"><span class="mu">التعبئة القادمة</span><p class="sub">يظهر التقدير بعد تسجيل تعبئة بقراءة العداد' + (M.daily ? "" : " وقراءتين للعداد في يومين مختلفين") + '.</p>' + lastNote + '</div>';
     var ym = todayS().slice(0,7), a = M.month(ym), b = M.month(prevYm(ym)), kd = "", kc = "";
@@ -1937,9 +1951,12 @@ msPush();
   function fmtDT(t){ try { var d = new Date(String(t).length <= 10 ? t + "T12:00" : t); return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", String(t).length <= 10 ? {weekday:"short", day:"numeric", month:"long"} : {weekday:"short", day:"numeric", month:"long", hour:"numeric", minute:"2-digit"}).format(d); } catch(e){ return String(t); } }
   function odoEntries(M){ return (M.car && Array.isArray(M.car.odoLog) ? M.car.odoLog : []).map(function(q, i){ return {i:i, o:Number(q.o), t:String(q.t)}; }).sort(function(a, b){ return a.t < b.t ? 1 : a.t > b.t ? -1 : b.i - a.i; }); }
   function odoList(M){
-    var es = odoEntries(M);
-    if (!es.length) return '<div class="card"><p class="sub">لا توجد قراءات عداد مسجّلة بعد.</p></div>';
-    var h = '<div class="card"><div class="rw mu"><span>قراءات العداد المسجّلة</span><span>' + es.length + '</span></div><div>' + es.map(function(e, k){
+    var es = odoEntries(M), er = estRows(M), eh = "";
+    if (er.length) eh = '<div class="card"><div class="rw mu"><span>العداد التقديري · يُضاف تلقائياً كل 3 ساعات</span><span class="chip n">تقديري</span></div><div>' + er.map(function(e){
+      return '<div class="lr"><span class="sq">' + ico(I.gauge, 19) + '</span><span class="tx"><b>≈ ' + n0(e.o) + ' كم</b><small>' + esc(fmtDT(e.t)) + ' · تقدير تلقائي</small></span><b>+' + n0(M.est.per) + '</b></div>'; }).join("") +
+      '</div><p class="note">' + esc("بمتوسط ممشاك " + n0(M.daily) + " كم يومياً من آخر قراءة " + n0(M.est.base) + " كم. لا تُحفظ ولا تدخل في المتوسط، وتختفي عند تسجيل قراءة حقيقية.") + '</p></div>';
+    if (!es.length) return eh + '<div class="card"><p class="sub">لا توجد قراءات عداد مسجّلة بعد.</p></div>';
+    var h = eh + '<div class="card"><div class="rw mu"><span>قراءات العداد المسجّلة</span><span>' + es.length + '</span></div><div>' + es.map(function(e, k){
       var prev = es[k + 1], df = prev ? e.o - prev.o : null;
       return '<button type="button" class="lr" data-odo="' + e.i + '"><span class="sq">' + ico(I.gauge, 19) + '</span><span class="tx"><b>' + n0(e.o) + ' كم</b><small>' + esc(fmtDT(e.t)) + '</small></span><b class="' + (df != null && df < 0 ? "neg" : "") + '">' + (df == null ? "" : (df >= 0 ? "+" : "−") + n0(Math.abs(df))) + '</b></button>'; }).join("") + '</div></div>';
     return h + '<p class="note">اضغط أي قراءة لتعديلها أو حذفها. الرقم على اليسار هو الفرق عن القراءة التي قبلها. قراءات التعبئة والصيانة تُعدَّل من سجلاتها.</p>';
@@ -2010,7 +2027,7 @@ msPush();
   function badge(M){
     var nx = M.next, rem = nx && nx.range ? nx.rem : null, last = lastOdoMs(M), late = last > 0 && Date.now() - last > ODO_HOURS * 36e5;
     /* حالة مختصرة يقرؤها عامل الخدمة عند وصول الإشعار (لا تغادر الجهاز) */
-    try { if (window.caches) caches.open(STATE_CACHE).then(function(c){ return c.put("./__state", new Response(JSON.stringify({rem:rem, odoAt:last, at:Date.now()}), {headers:{"Content-Type":"application/json"}})); }).catch(function(){}); } catch(e){}
+    try { if (window.caches) caches.open(STATE_CACHE).then(function(c){ return c.put("./__state", new Response(JSON.stringify({rem:rem, odoAt:last, at:Date.now(), est:M.est && rem != null ? {rem0:rem + M.est.km, per:M.est.per, baseMs:M.est.baseMs, h:EST_H, max:EST_MAX} : (rem != null && M.daily > 0 ? {rem0:rem, per:M.daily * EST_H / 24, baseMs:last, h:EST_H, max:EST_MAX} : null)}), {headers:{"Content-Type":"application/json"}})); }).catch(function(){}); } catch(e){}
     pushDue(last);
     if (!badgeOk()) return;
     try {
@@ -2085,7 +2102,7 @@ msPush();
     if (ev.target.closest("#v3-cal-clear")){ var Mc = lastM || model(); calSet(Mc.cid, null); det.close(); draw(); return; }
     if (ev.target.closest("#v3-cal-save")){ var Ms = lastM || model(), v = Number($("v3-cal-in").value);
       if (!isFinite(v) || v < 0 || v > 2000 || $("v3-cal-in").value === ""){ $("v3-cal-e").textContent = "اكتب رقماً بين 0 و2000."; return; }
-      calSet(Ms.cid, {rem:Math.round(v), odo:Ms.top, fill:Ms.lastF.id, at:new Date().toISOString()}); det.close(); draw(); return; } if (ev.target.closest("#v3-det-go")){ det.close(); S.show("car"); } });
+      calSet(Ms.cid, {rem:Math.round(v), odo:Ms.cur, fill:Ms.lastF.id, at:new Date().toISOString()}); det.close(); draw(); return; } if (ev.target.closest("#v3-det-go")){ det.close(); S.show("car"); } });
   v3.addEventListener("click", function(ev){
     var b = ev.target.closest("button"); if (!b) return; var M = lastM || model();
     if (b.dataset.set){ S.show("car"); return; }
@@ -2094,7 +2111,7 @@ msPush();
     if (b.dataset.odo != null && b.dataset.odo !== ""){ odoEdit(M, Number(b.dataset.odo)); return; }
     if (b.dataset.cal && M.next && M.next.range){
       $("v3-det-h").textContent = "تصحيح الباقي";
-      $("v3-det-b").innerHTML = '<p>اكتب الكيلومترات الباقية كما تظهر الآن على شاشة السيارة. يعتمدها التطبيق عند العداد الحالي (' + n0(M.top) + ' كم) وينقص منها ما تمشيه بعد ذلك، حتى التعبئة القادمة.</p>' +
+      $("v3-det-b").innerHTML = '<p>اكتب الكيلومترات الباقية كما تظهر الآن على شاشة السيارة. يعتمدها التطبيق عند العداد الحالي (' + (M.est ? "≈ " : "") + n0(M.cur) + ' كم) وينقص منها ما تمشيه بعد ذلك، حتى التعبئة القادمة.</p>' +
         '<label class="cl" for="v3-cal-in">الباقي على شاشة السيارة (كم)</label><input id="v3-cal-in" class="ci" type="number" inputmode="numeric" min="0" max="2000" step="1" value="' + Math.round(M.next.rem) + '">' +
         '<p class="ce" id="v3-cal-e" role="alert"></p><button type="button" class="pr" id="v3-cal-save">حفظ التصحيح</button>' + (M.next.cal ? '<button type="button" class="x" id="v3-cal-clear">إلغاء التصحيح والعودة للحساب</button>' : '');
       $("v3-det-go").hidden = true; try { det.showModal(); } catch(e){ det.setAttribute("open", ""); } det.scrollTop = 0; return; }
@@ -2109,7 +2126,8 @@ msPush();
       showDet("كيف حُسبت التعبئة القادمة", [
         ["١) متوسط الاستهلاك", M.kmlAll ? n1(M.kmlAll) + " كم/لتر" + (M.kmlSrc === "dash" ? " (شاشة السيارة)" : " (كل التعبئات)") : ""],
         ["٢) مدى آخر تعبئة", nx.cal ? n0(nx.range) + " كم (مصحَّح: الشاشة أظهرت " + n0(nx.cal.rem) + " كم عند عداد " + n0(nx.cal.odo) + ")" : nx.fromDash ? n0(nx.range) + " كم (قراءة السيارة)" : (f.L ? n1(f.L) + " لتر × " + n1(M.kmlAll) + " = " + n0(nx.range) + " كم" : n0(nx.range) + " كم")],
-        ["٣) مشيت منذ التعبئة", n0(M.top) + " − " + n0(f.odo) + " = " + n0(nx.since) + " كم"],
+        ["٣) مشيت منذ التعبئة", n0(M.cur) + (M.est ? " (تقديري)" : "") + " − " + n0(f.odo) + " = " + n0(nx.since) + " كم"],
+        ["العداد التقديري", M.est ? n0(M.est.base) + " + " + n0(M.est.km) + " كم (" + M.est.steps + " × " + n1(M.est.per) + " كم كل 3 ساعات) = " + n0(M.cur) + " كم" : ""],
         ["٤) الباقي", nx.over ? "صفر (تجاوزت التقدير بـ " + n0(nx.extra) + " كم)" : n0(nx.range) + " − " + n0(nx.since) + " = " + n0(nx.rem) + " كم"],
         ["٥) متوسط ممشاك اليومي", M.daily ? n0(M.dailyKm) + " كم ÷ " + M.dailyDays + " يوماً = " + n0(M.daily) + " كم" : "غير معروف بعد"],
         ["٦) الأيام الباقية", M.daily ? n0(nx.rem) + " ÷ " + n0(M.daily) + " = " + n1(nx.rem / M.daily) + " يوم من " + dShort(nx.anchor) : ""],
@@ -2124,6 +2142,9 @@ msPush();
   });
   /* تنبيه العداد يظهر في وقته حتى لو كان التطبيق مفتوحاً */
   var dueWas = false; setInterval(function(){ if (v3.hidden || document.hidden || cur !== "home") return; var d = false; try { S.stats(); d = S.odoDue(); } catch(e){} if (d !== dueWas){ dueWas = d; draw(); } }, 60000);
+  /* كل دقيقة: إن مرّت 3 ساعات جديدة يُعاد الحساب ليظهر العداد التقديري الجديد (في كل الشاشات) */
+  setInterval(function(){ if (v3.hidden || document.hidden || !lastM) return; var e = lastM.est, b = e ? e.baseMs : 0; if (!b && !lastM.daily) return;
+    var m = model(); if ((m.est ? m.est.steps : 0) !== (e ? e.steps : 0)) draw(); }, 60000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden && !v3.hidden) go(cur); });
   window.addEventListener("storage", function(){ if (!v3.hidden) draw(); });
   go("home");
