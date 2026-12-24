@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "94";
+var VERSION = "95";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "fuel";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1795,6 +1795,8 @@ msPush();
     "#v3 .chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--ab);color:var(--a);font-size:12.5px;font-weight:600;white-space:nowrap}#v3 .chip.w{background:var(--wb);color:var(--w)}#v3 .chip.g{background:var(--gb);color:var(--g)}#v3 .chip.n{background:var(--l);color:var(--m)}" +
     "#v3 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}#v3 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}" +
     "#v3 .st{background:var(--s);border:1px solid var(--l);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0}#v3 .st .k{font-size:12.5px;color:var(--m)}#v3 .st .v{display:flex;align-items:baseline;gap:4px}#v3 .st .v b{font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}#v3 .st .v span{font-size:12px;color:var(--m)}#v3 .st .d{font-size:12px;font-weight:600;color:var(--m)}#v3 .st .d.g{color:var(--g)}#v3 .st .d.w{color:var(--w)}" +
+    "#v3 button.st{font:inherit;color:inherit;text-align:start;cursor:pointer;width:100%;box-sizing:border-box}" +
+    "#v3-det li small{display:block;font-size:12.5px;font-weight:500;color:var(--m)}#v3-det li span b{color:var(--i);font-variant-numeric:normal}#v3-det .mn{display:flex;gap:8px}#v3-det .mn .x{flex:1}" +
     "#v3 .sq{width:40px;height:40px;border-radius:12px;background:var(--ab);color:var(--a);display:flex;align-items:center;justify-content:center;flex:none}#v3 .sq.w{background:var(--wb);color:var(--w)}" +
     "#v3 .tx{flex:1;min-width:0;display:flex;flex-direction:column}#v3 .tx small{font-size:13px;color:var(--m)}" +
     "#v3 .al{display:flex;align-items:center;gap:12px;background:var(--wb);border:1px solid var(--wb);border-radius:16px;padding:12px 14px;color:var(--w);font:inherit;font-weight:600;text-align:start;cursor:pointer;width:100%}#v3 .al span{flex:1}" +
@@ -1916,7 +1918,7 @@ msPush();
     else if (M.kmlSrc === "dash" && M.kml) kd = "من قراءة شاشة السيارة";
     var md = "", mc = ""; if (b.total > 0 && a.total > 0){ var pc = Math.round((a.total - b.total) / b.total * 100); md = pc === 0 ? "مثل " + mShort(prevYm(ym)) : (pc < 0 ? "أقل " : "أكثر ") + Math.abs(pc) + "% من " + mShort(prevYm(ym)); mc = pc < 0 ? "g" : pc > 0 ? "w" : ""; } else if (a.n) md = a.n + (a.n === 1 ? " تعبئة" : a.n === 2 ? " تعبئتان" : " تعبئات");
     h += '<div class="g2">' + stat("الاستهلاك", M.kml ? n1(M.kml) : "—", "كم/لتر", kd, kc) + stat("تكلفة الكيلومتر", M.perKm ? n2(M.perKm) : "—", "ريال/كم", M.perKm ? (M.iv.length ? "متوسط كل التعبئات" : "بنزين فقط") : "") + '</div>' +
-      '<div class="g2">' + stat("مصروف " + mShort(ym), n0(a.total), "ريال", md, mc) + stat("ممشى " + mShort(ym), a.km != null ? n0(a.km) : "—", "كم", M.daily ? n0(M.daily) + " كم يومياً" : (a.from ? "منذ " + dShort(a.from) : "")) + '</div>';
+      '<div class="g2">' + stat("مصروف " + mShort(ym), n0(a.total), "ريال", md || "اضغط لعرض المدفوعات", mc).replace('<div class="st">', '<button type="button" class="st" data-mon="' + ym + '">').replace(/<\/div>$/, '</button>') + stat("ممشى " + mShort(ym), a.km != null ? n0(a.km) : "—", "كم", M.daily ? n0(M.daily) + " كم يومياً" : (a.from ? "منذ " + dShort(a.from) : "")) + '</div>';
     /* التكلفة الإجمالية لكل شهر على حدة (بنزين + صيانة)، من بداية التسجيل، الأحدث أولاً */
     var mrows = "", mm = ym;
     for (var gi = 0; gi < 24 && mm >= STAT_START.slice(0,7); gi++, mm = prevYm(mm)){ var mt = M.month(mm);
@@ -2099,6 +2101,24 @@ msPush();
     if (k === "odo"){ S.show("car"); try { $("mnt-open").click(); $("odo-open").click(); } catch(e){} back(prev); return; }
     S.addCar(); back(prev);
   }
+  /* مدفوعات شهر: كل تعبئة وكل صيانة بتكلفة، بالتاريخ والوقت، الأحدث أولاً، مع التنقل بين الأشهر */
+  function monDet(M, ym){
+    if (!/^\d{4}-\d\d$/.test(ym)) return;
+    var rows = [], f = 0, s = 0, first = null, cur = todayS().slice(0,7);
+    M.allFills.forEach(function(x){ var m = String(x.ts).slice(0,7); if (!first || m < first) first = m; if (m !== ym) return; var a = num(x.amount) || 0; f += a;
+      rows.push({ts:String(x.ts), a:a, t:"تعبئة بنزين" + (x.type ? " " + x.type : "") + (x.pay === "cash" ? " · كاش" : ""), s:x.L ? n1(x.L) + " لتر" + (num(x.odo) != null ? " · العداد " + n0(x.odo) : "") : ""}); });
+    M.allSvcs.forEach(function(x){ var m = String(x.ts).slice(0,7); if (!first || m < first) first = m; var a = num(x.cost) || 0; if (m !== ym || !(a > 0)) return; s += a;
+      var it = M.items.filter(function(o){ return o.id === x.itemId; })[0]; rows.push({ts:String(x.ts), a:a, t:"صيانة: " + (it ? it.name : (x.note || "بند")), s:x.note && it ? x.note : ""}); });
+    rows.sort(function(p, q){ return p.ts < q.ts ? 1 : p.ts > q.ts ? -1 : 0; });
+    var pm = prevYm(ym), nm = prevYm(ym, -1);
+    $("v3-det-h").textContent = "مصروفات " + mName(ym);
+    var h = '<p>المجموع <b>' + n2(f + s) + '</b> ريال · بنزين ' + n2(f) + ' · صيانة ' + n2(s) + ' · ' + rows.length + (rows.length === 1 ? " عملية" : " عمليات") + '</p>';
+    h += rows.length ? '<ul>' + rows.map(function(r){ return '<li><span><b>' + esc(r.t) + '</b><small>' + esc(fmtDT(r.ts) + (r.s ? " · " + r.s : "")) + '</small></span><b>' + n2(r.a) + ' ريال</b></li>'; }).join("") + '</ul>' : '<p>لا توجد مدفوعات مسجّلة في هذا الشهر.</p>';
+    h += '<div class="mn">' + (first && pm >= first ? '<button type="button" class="x" data-mon="' + pm + '">الشهر السابق: ' + esc(mShort(pm)) + '</button>' : '') + (nm <= cur ? '<button type="button" class="x" data-mon="' + nm + '">الشهر التالي: ' + esc(mShort(nm)) + '</button>' : '') + '</div>';
+    $("v3-det-b").innerHTML = h; $("v3-det-go").hidden = true;
+    if (!det.open){ try { det.showModal(); } catch(e){ det.setAttribute("open", ""); } }
+    det.scrollTop = 0;
+  }
   function showDet(title, rows, canEdit){
     $("v3-det-h").textContent = title; $("v3-det-b").innerHTML = '<ul>' + rows.filter(function(r){ return r && r[1] != null && r[1] !== ""; }).map(function(r){ return '<li><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></li>'; }).join("") + '</ul>';
     $("v3-det-go").hidden = !canEdit; try { det.showModal(); } catch(e){ det.setAttribute("open", ""); } det.scrollTop = 0;
@@ -2106,6 +2126,7 @@ msPush();
   nav.addEventListener("click", function(ev){ var b = ev.target.closest("button"); if (!b) return; if (b.id === "v3-plus"){ try { add.showModal(); } catch(e){ add.setAttribute("open", ""); } return; } if (b.dataset.go) go(b.dataset.go); });
   add.addEventListener("click", function(ev){ if (ev.target.closest("#v3-add-x")){ add.close(); return; } var b = ev.target.closest("button[data-add]"); if (!b) return; add.close(); doAdd(b.dataset.add); });
   det.addEventListener("click", function(ev){ if (ev.target.closest("#v3-det-x")){ det.close(); return; }
+    var mb = ev.target.closest("button[data-mon]"); if (mb){ monDet(lastM || model(), mb.dataset.mon); return; }
     var os = ev.target.closest("#v3-odo-save"), od = ev.target.closest("#v3-odo-del");
     if (os || od){ var Mo = model(), ix = Number((os || od).dataset.i), log = Mo.car && Array.isArray(Mo.car.odoLog) ? Mo.car.odoLog.slice() : [];
       if (!log[ix]){ det.close(); draw(); return; }
@@ -2123,6 +2144,7 @@ msPush();
       calSet(Ms.cid, {rem:Math.round(v), odo:Ms.cur, fill:Ms.lastF.id, at:new Date().toISOString()}); det.close(); draw(); return; } if (ev.target.closest("#v3-det-go")){ det.close(); S.show("car"); } });
   v3.addEventListener("click", function(ev){
     var b = ev.target.closest("button"); if (!b) return; var M = lastM || model();
+    if (b.dataset.mon){ monDet(M, b.dataset.mon); return; }
     if (b.dataset.set){ S.show("car"); return; }
     if (b.dataset.exp){ S.show("exp"); return; }
     if (b.dataset.sync){ syncGoNow(); return; }

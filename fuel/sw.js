@@ -1,5 +1,5 @@
 /* دفتر البنزين: تشغيل بدون اتصال. غيّر رقم النسخة عند كل تحديث للملفات. */
-var CACHE = "fuel-log-v15", PRE = "fuel-log-";
+var CACHE = "fuel-log-v16", PRE = "fuel-log-";
 var SHELL = ["./", "index.html", "standalone.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 
 self.addEventListener("install", function(e){
