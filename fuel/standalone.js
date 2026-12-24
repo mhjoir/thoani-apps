@@ -2114,7 +2114,7 @@ msPush();
     $("v3-det-h").textContent = "مصروفات " + mName(ym);
     var h = '<p>المجموع <b>' + n2(f + s) + '</b> ريال · بنزين ' + n2(f) + ' · صيانة ' + n2(s) + ' · ' + rows.length + (rows.length === 1 ? " عملية" : " عمليات") + '</p>';
     h += rows.length ? '<ul>' + rows.map(function(r){ return '<li><span><b>' + esc(r.t) + '</b><small>' + esc(fmtDT(r.ts) + (r.s ? " · " + r.s : "")) + '</small></span><b>' + n2(r.a) + ' ريال</b></li>'; }).join("") + '</ul>' : '<p>لا توجد مدفوعات مسجّلة في هذا الشهر.</p>';
-    h += '<div class="mn">' + (first && pm >= first ? '<button type="button" class="x" data-mon="' + pm + '">الشهر السابق: ' + esc(mShort(pm)) + '</button>' : '') + (nm <= cur ? '<button type="button" class="x" data-mon="' + nm + '">الشهر التالي: ' + esc(mShort(nm)) + '</button>' : '') + '</div>';
+    h += '<div class="mn">' + (pm >= (first && first < STAT_START.slice(0,7) ? first : STAT_START.slice(0,7)) ? '<button type="button" class="x" data-mon="' + pm + '">الشهر السابق: ' + esc(mShort(pm)) + '</button>' : '') + (nm <= cur ? '<button type="button" class="x" data-mon="' + nm + '">الشهر التالي: ' + esc(mShort(nm)) + '</button>' : '') + '</div>';
     $("v3-det-b").innerHTML = h; $("v3-det-go").hidden = true;
     if (!det.open){ try { det.showModal(); } catch(e){ det.setAttribute("open", ""); } }
     det.scrollTop = 0;
