@@ -1,5 +1,5 @@
 /* دفتر البنزين: تشغيل بدون اتصال. غيّر رقم النسخة عند كل تحديث للملفات. */
-var CACHE = "fuel-log-v16", PRE = "fuel-log-";
+var CACHE = "fuel-log-v17", PRE = "fuel-log-";
 var SHELL = ["./", "index.html", "standalone.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 
 self.addEventListener("install", function(e){
@@ -30,11 +30,11 @@ self.addEventListener("fetch", function(e){
    الأولوية: عند 50 كم فأقل تنبيه البنزين ورقمه على الأيقونة، وفيما عدا ذلك تنبيه تسجيل العداد. */
 self.addEventListener("push", function(e){
   e.waitUntil(caches.open("fuelstate-v1").then(function(c){ return c.match("./__state"); }).then(function(r){ return r ? r.json() : null; }).catch(function(){ return null; }).then(function(st){
-    /* الباقي التقديري وقت وصول الإشعار: ينقص منه نصف الممشى اليومي عند كل موعد (8:15 ص و5:30 م) مرّ منذ آخر قراءة حقيقية (حتى 7 أيام) */
+    /* الباقي التقديري وقت وصول الإشعار: ينقص منه نصف ممشى اليوم (أيام العمل، أو الجمعة والسبت) عند كل موعد (8:15 ص و5:30 م) مرّ منذ آخر قراءة حقيقية (حتى 7 أيام) */
     if (st && st.est && st.est.rem0 != null && st.est.per > 0 && st.est.baseMs > 0 && st.est.slots){
-      var k = 0, d = new Date(st.est.baseMs), now = Date.now(), max = st.est.max || 14; d.setHours(0, 0, 0, 0);
-      for (var i = 0; i < 9; i++){ st.est.slots.forEach(function(m){ var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime(); if (t > st.est.baseMs && t <= now && k < max) k++; }); d.setDate(d.getDate() + 1); }
-      st.rem = Math.max(0, st.est.rem0 - st.est.per * k);
+      var k = 0, gone = 0, d = new Date(st.est.baseMs), now = Date.now(), max = st.est.max || 14; d.setHours(0, 0, 0, 0);
+      for (var i = 0; i < 9; i++){ st.est.slots.forEach(function(m){ var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime(); if (t > st.est.baseMs && t <= now && k < max){ var g = new Date(t).getDay(); k++; gone += st.est.km ? st.est.km[g === 5 || g === 6 ? 1 : 0] / st.est.slots.length : st.est.per; } }); d.setDate(d.getDate() + 1); }
+      st.rem = Math.max(0, st.est.rem0 - gone);
     }
     var low = st && st.rem != null && st.rem <= 50;
     var title = low ? "البنزين: باقي " + Math.round(st.rem) + " كم" : "سجّل قراءة العداد";

@@ -57,8 +57,9 @@ function slotTimes(baseMs, max, slots) {
 function calc(w) {
   const slots = w.slots || [495, 1050], max = w.max || 14, per = w.daily ? w.daily / slots.length : 0;
   const all = w.baseMs && per ? slotTimes(w.baseMs, max, slots) : [], now = Date.now();
-  const steps = all.filter(t => t <= now).slice(0, max).length;
-  const add = per * steps, o = {};
+  const past = all.filter(t => t <= now).slice(0, max), steps = past.length;
+  const kmAt = t => { const g = new Date(t).getDay(); return w.km ? w.km[g === 5 || g === 6 ? 1 : 0] / slots.length : per; };
+  const add = past.reduce((a, t) => a + kmAt(t), 0), o = {};
   o.odo = w.base != null ? Math.round(w.base + add) : null;
   o.est = steps > 0;
   if (w.remBase != null) { const r = w.remBase - add; o.rem = Math.max(0, Math.round(r)); o.over = r <= 0; o.pct = w.range ? Math.max(0, Math.min(1, r / w.range)) : null; }
