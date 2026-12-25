@@ -15,6 +15,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* الواجهة الجديدة تُرسم من standalone.js؛ إلى أن يكتمل تحميله تبقى الصفحة القديمة مخفية فلا تومض عند الفتح */
+html.v3on,html.v3on body{background:#F3F5F8!important}
+html.v3on body>main{visibility:hidden}
+html.v3on dialog[open],html.v3on dialog[open] *{visibility:visible}
+@media (prefers-color-scheme:dark){html.v3on,html.v3on body{background:#12141A!important}}
+/* العدادات الثلاثة القديمة وشريط الأرقام تحتها: ملغاة من العرض */
+section.cluster.tiles{display:none!important}
 /* Layout idea: one phone-width column. Summary tiles, then the new-fill form (photos first), then the log. */
 :root{
   --bg:#f2f4f8; --surface:#ffffff; --ink:#131a26; --muted:#5a6578; --line:#d9dfea;
@@ -465,7 +472,7 @@ input[type=file]{font:inherit;font-size:.85rem;width:100%;min-height:46px;paddin
   </form>
 </dialog>
 
-<script src="standalone.js"></script>
+<script src="standalone.js" onerror="document.documentElement.classList.remove('v3on')"></script>
 <script>
 (function(){
 "use strict";

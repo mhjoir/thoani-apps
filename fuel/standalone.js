@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "96";
+var VERSION = "97";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "fuel";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -1846,9 +1846,11 @@ msPush();
   var watch = null;
   function back(to){
     if (watch) clearInterval(watch);
-    var seen = false, quiet = 0, t0 = Date.now();
+    var seen = false, quiet = 0, t0 = Date.now(), isOpen = function(){ return [].some.call(document.querySelectorAll("dialog[open]"), function(d){ return d !== add && d !== det; }); };
+    /* نافذة التسجيل مفتوحة: تبقى الواجهة الجديدة خلفها بدل الصفحة القديمة */
+    if (isOpen()){ v3.hidden = false; oldPage(false); mark(to); }
     watch = setInterval(function(){
-      var open = [].some.call(document.querySelectorAll("dialog[open]"), function(d){ return d !== add && d !== det; });
+      var open = isOpen();
       if (open){ seen = true; quiet = 0; return; }
       if (seen && ++quiet >= 2){ clearInterval(watch); watch = null; go(to); }
       else if (!seen && Date.now() - t0 > 120000){ clearInterval(watch); watch = null; }
