@@ -20,8 +20,16 @@ html.v3on,html.v3on body{background:#F3F5F8!important}
 html.v3on body>main{visibility:hidden}
 html.v3on dialog[open],html.v3on dialog[open] *{visibility:visible}
 @media (prefers-color-scheme:dark){html.v3on,html.v3on body{background:#12141A!important}}
-/* العدادات الثلاثة القديمة وشريط الأرقام تحتها: ملغاة من العرض */
-section.cluster.tiles{display:none!important}
+/* الصفحة القديمة صارت «الإعدادات» فقط: كل ما له بديل في الواجهة الجديدة لا يُعرض، ونوافذه تبقى تعمل */
+main>.head,section.cluster.tiles,#snap-row,#fill-open,#mnt-open,main>#oil-card,main>section[aria-labelledby="chart-h"],main>section[aria-labelledby="log-h"]{display:none!important}
+html:not(.v3on),html:not(.v3on) body{background:#F3F5F8}
+main>.carbar,main>section.card,main>#trip-open,#set-h,#boot{--accent:#0B6E63;--accent-ink:#fff;--accent-soft:#E3F2EF;--ink:#14213D;--muted:#5B6577;--line:#DDE2EA;--surface:#fff;color:var(--ink)}
+main>section.card,main>#trip-open{border-radius:18px}
+#set-h{display:flex;align-items:center;justify-content:space-between;gap:10px}#set-h h2{margin:0;font-size:26px;color:var(--ink)}#set-h p{margin:0;color:var(--muted);font-size:14px}
+#set-h button{font:inherit;font-weight:600;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--accent);cursor:pointer}
+#boot{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:var(--font);background:#F3F5F8}
+#boot button{font:inherit;font-weight:700;padding:12px 22px;border-radius:14px;border:0;background:var(--accent);color:var(--accent-ink)}
+@media (prefers-color-scheme:dark){html:not(.v3on),html:not(.v3on) body,#boot{background:#12141A}main>.carbar,main>section.card,main>#trip-open,#set-h,#boot{--accent:#7CC4B8;--accent-ink:#12141A;--accent-soft:#16332F;--ink:#EEF1F6;--muted:#A3ACBB;--line:#2C323D;--surface:#1B1F27}}
 /* Layout idea: one phone-width column. Summary tiles, then the new-fill form (photos first), then the log. */
 :root{
   --bg:#f2f4f8; --surface:#ffffff; --ink:#131a26; --muted:#5a6578; --line:#d9dfea;
@@ -472,7 +480,21 @@ input[type=file]{font:inherit;font-size:.85rem;width:100%;min-height:46px;paddin
   </form>
 </dialog>
 
-<script src="standalone.js" onerror="document.documentElement.classList.remove('v3on')"></script>
+<script src="standalone.js"></script>
+<script>
+/* إن لم يكتمل تحميل الواجهة (انقطاع أو ضعف اتصال) لا تُعرض صفحة قديمة فارغة: يُعاد التحميل تلقائياً حتى 3 مرات ثم يظهر زر */
+(function(){
+  var K = "fuel-boot", n = 0; try { n = Number(sessionStorage.getItem(K)) || 0; } catch(e){}
+  if (window.__v3ok){ try { sessionStorage.removeItem(K); } catch(e){} return; }
+  document.documentElement.classList.add("v3on");
+  var d = document.createElement("div"), p = document.createElement("p"), b = document.createElement("button"); d.id = "boot"; d.setAttribute("role", "status"); p.style.margin = "0"; b.type = "button"; b.textContent = "إعادة المحاولة";
+  function again(){ p.textContent = "جارٍ تحميل دفتر البنزين…"; b.hidden = true;
+    fetch("standalone.js", {cache:"reload"}).then(function(r){ if (!r.ok) throw 0; return r.text(); }).then(function(){ location.reload(); }).catch(function(){ if (++n < 4) setTimeout(again, 1500 * n); else fail(); }); }
+  function fail(){ p.textContent = "الاتصال ضعيف ولم يكتمل تحميل البرنامج. بياناتك محفوظة ولم تتأثر."; b.hidden = false; }
+  b.addEventListener("click", again); d.appendChild(p); d.appendChild(b); document.body.appendChild(d);
+  if (n < 3){ try { sessionStorage.setItem(K, String(n + 1)); } catch(e){} p.textContent = "جارٍ تحميل دفتر البنزين…"; b.hidden = true; setTimeout(again, 800 * (n + 1)); } else fail();
+})();
+</script>
 <script>
 (function(){
 "use strict";

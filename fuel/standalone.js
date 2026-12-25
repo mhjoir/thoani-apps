@@ -7,7 +7,7 @@ if (window.claude) return;
 
 var DBKEY = "fuelapp-db-v1", APIKEY = "fuelapp-key", MODELKEY = "fuelapp-model", DEF_MODEL = "claude-sonnet-5-5";
 window.__savedLabel = "محفوظ على هذا الجهاز";
-var VERSION = "97";
+var VERSION = "98";
 /* وضع التطبيق: fuel = دفتر البنزين (السيارة فقط)، budget = دفتر المصروف (مصروف البيت). يحدّده البناء. */
 var APP_MODE = "fuel";
 /* خادم النسخ الاحتياطي واحد للتطبيقين حتى تبقى البيانات نفسها */
@@ -904,7 +904,7 @@ async function latestVersion(){
 }
 async function applyUpdate(){
   try {
-    if (window.caches){ var ks = await caches.keys(); await Promise.all(ks.map(function(k){ return caches.delete(k); })); }
+    /* النسخة المخزنة لا تُحذف هنا: عامل الخدمة يجلب الأحدث أولاً، وتبقى هي احتياطاً إن انقطع الاتصال أثناء التحديث */
     if (navigator.serviceWorker){
       var regs = await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map(function(r){ return r.update().catch(function(){}); }));
@@ -1843,7 +1843,7 @@ msPush();
   document.body.appendChild(v3); document.body.appendChild(nav); document.body.appendChild(add); document.body.appendChild(det);
 
   /* العودة تلقائياً بعد إغلاق نوافذ التسجيل في صفحة السيارة */
-  var watch = null;
+  var watch = null, detEdit = null;
   function back(to){
     if (watch) clearInterval(watch);
     var seen = false, quiet = 0, t0 = Date.now(), isOpen = function(){ return [].some.call(document.querySelectorAll("dialog[open]"), function(d){ return d !== add && d !== det; }); };
@@ -2096,6 +2096,11 @@ msPush();
     [].forEach.call(v3.querySelectorAll(".bars i[data-h]"), function(b){ b.style.height = b.dataset.h + "px"; });
   }
   function mark(k){ [].forEach.call(nav.querySelectorAll("button[data-go]"), function(b){ b.setAttribute("aria-current", b.dataset.go === k ? "page" : "false"); }); }
+  /* رأس صفحة الإعدادات (تُفتح من الترس) */
+  (function(){ var m = document.querySelector("main"); if (!m) return; var s = document.createElement("div"); s.id = "set-h";
+    s.innerHTML = '<div><h2>الإعدادات</h2><p>دفتر البنزين · نسخة ' + esc(VERSION) + '</p></div><button type="button">رجوع</button>';
+    s.querySelector("button").addEventListener("click", function(){ go(cur); }); m.insertBefore(s, m.firstChild);
+    try { $("sa-sync").closest("details").open = true; } catch(e){} })();
   function go(k){ cur = k; v3.hidden = false; oldPage(false); mark(k); try { S.stats(); } catch(e){} draw(); v3.scrollTop = 0; }
   /* الصفحة القديمة تُخفى تماماً ما دامت الواجهة الجديدة معروضة، حتى لا تومض عند التنقل؛ تظهر فقط عند فتحها من الترس أو عند التسجيل */
   function oldPage(on){ try { document.documentElement.classList.toggle("v3on", !on); } catch(e){} }
@@ -2123,9 +2128,14 @@ msPush();
     if (!det.open){ try { det.showModal(); } catch(e){ det.setAttribute("open", ""); } }
     det.scrollTop = 0;
   }
+  /* التعديل من تفاصيل السجل: يفتح نافذة تعديل السجل نفسه مباشرة والواجهة الجديدة خلفها */
+  function editRec(e){ var prev = cur, b;
+    if (e.k === "s") $("mnt-open").click();
+    b = document.querySelector(e.k === "s" ? '#svc-log [data-sedit="' + e.id + '"]' : '#log [data-edit="' + e.id + '"]');
+    if (b) b.click(); back(prev); }
   function showDet(title, rows, canEdit){
     $("v3-det-h").textContent = title; $("v3-det-b").innerHTML = '<ul>' + rows.filter(function(r){ return r && r[1] != null && r[1] !== ""; }).map(function(r){ return '<li><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></li>'; }).join("") + '</ul>';
-    $("v3-det-go").hidden = !canEdit; try { det.showModal(); } catch(e){ det.setAttribute("open", ""); } det.scrollTop = 0;
+    detEdit = canEdit || null; $("v3-det-go").textContent = "تعديل"; $("v3-det-go").hidden = !canEdit; try { det.showModal(); } catch(e){ det.setAttribute("open", ""); } det.scrollTop = 0;
   }
   nav.addEventListener("click", function(ev){ var b = ev.target.closest("button"); if (!b) return; if (b.id === "v3-plus"){ try { add.showModal(); } catch(e){ add.setAttribute("open", ""); } return; } if (b.dataset.go) go(b.dataset.go); });
   add.addEventListener("click", function(ev){ if (ev.target.closest("#v3-add-x")){ add.close(); return; } var b = ev.target.closest("button[data-add]"); if (!b) return; add.close(); doAdd(b.dataset.add); });
@@ -2145,7 +2155,7 @@ msPush();
     if (ev.target.closest("#v3-cal-clear")){ var Mc = lastM || model(); calSet(Mc.cid, null); det.close(); draw(); return; }
     if (ev.target.closest("#v3-cal-save")){ var Ms = lastM || model(), v = Number($("v3-cal-in").value);
       if (!isFinite(v) || v < 0 || v > 2000 || $("v3-cal-in").value === ""){ $("v3-cal-e").textContent = "اكتب رقماً بين 0 و2000."; return; }
-      calSet(Ms.cid, {rem:Math.round(v), odo:Ms.cur, fill:Ms.lastF.id, at:new Date().toISOString()}); det.close(); draw(); return; } if (ev.target.closest("#v3-det-go")){ det.close(); S.show("car"); } });
+      calSet(Ms.cid, {rem:Math.round(v), odo:Ms.cur, fill:Ms.lastF.id, at:new Date().toISOString()}); det.close(); draw(); return; } if (ev.target.closest("#v3-det-go")){ det.close(); if (detEdit) editRec(detEdit); } });
   v3.addEventListener("click", function(ev){
     var b = ev.target.closest("button"); if (!b) return; var M = lastM || model();
     if (b.dataset.mon){ monDet(M, b.dataset.mon); return; }
@@ -2180,8 +2190,8 @@ msPush();
         ["ملاحظة", nx.over ? "التقدير لا يحسب ما كان في الخزان قبل التعبئة، لذلك قد يبقى بنزين بعد انتهائه." : "التقدير يتحسن كلما زادت التعبئات وقراءات العداد المسجّلة."]], false); return; }
     if (b.dataset.row){ var p = b.dataset.row.split(":"), r = logRows(M).filter(function(x){ return x.k === p[0] && x.id === p.slice(1).join(":"); })[0]; if (!r) return;
       if (r.k === "f"){ var f2 = r.f, iv = r.iv; showDet("تعبئة " + dShort(r.d), [["المبلغ", n2(r.a) + " ريال"], ["النوع وسعر اللتر", (f2.type ? "بنزين " + f2.type + " · " : "") + (num(f2.price) ? n2(f2.price) + " ريال" : "")], ["اللترات", f2.L ? n1(f2.L) + " لتر" : ""], ["العداد", num(f2.odo) != null ? n0(f2.odo) + " كم" : ""],
-          ["المسافة منذ التعبئة السابقة", iv ? n0(iv.dist) + " كم" : ""], ["استهلاك تلك المسافة", iv && iv.kml ? n1(iv.kml) + " كم/لتر" : ""], ["قراءة شاشة السيارة", num(f2.avg) > 0 ? n1(f2.avg) + " " + (String(f2.avgUnit || "").indexOf("km/l") === 0 ? "كم/لتر" : "لتر/100 كم") : ""], ["المدى بعد التعبئة", num(f2.range) > 0 ? n0(f2.range) + " كم" : ""]], true); }
-      else { var s2 = r.v; showDet(r.t, [["التاريخ", dLong(r.d)], ["التكلفة", n2(r.a) + " ريال"], ["العداد", num(s2.odo) != null ? n0(s2.odo) + " كم" : ""], ["ملاحظة", s2.note || ""]], true); }
+          ["المسافة منذ التعبئة السابقة", iv ? n0(iv.dist) + " كم" : ""], ["استهلاك تلك المسافة", iv && iv.kml ? n1(iv.kml) + " كم/لتر" : ""], ["قراءة شاشة السيارة", num(f2.avg) > 0 ? n1(f2.avg) + " " + (String(f2.avgUnit || "").indexOf("km/l") === 0 ? "كم/لتر" : "لتر/100 كم") : ""], ["المدى بعد التعبئة", num(f2.range) > 0 ? n0(f2.range) + " كم" : ""]], {k:"f", id:f2.id}); }
+      else { var s2 = r.v; showDet(r.t, [["التاريخ", dLong(r.d)], ["التكلفة", n2(r.a) + " ريال"], ["العداد", num(s2.odo) != null ? n0(s2.odo) + " كم" : ""], ["ملاحظة", s2.note || ""]], {k:"s", id:s2.id}); }
       return; }
   });
   /* تنبيه العداد يظهر في وقته حتى لو كان التطبيق مفتوحاً */
@@ -2191,7 +2201,7 @@ msPush();
     var m = model(); if ((m.est ? m.est.steps : 0) !== (e ? e.steps : 0)) draw(); }, 60000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden && !v3.hidden) go(cur); });
   window.addEventListener("storage", function(){ if (!v3.hidden) draw(); });
-  go("home");
+  go("home"); window.__v3ok = true;
 })();
 
 if ("serviceWorker" in navigator && location.protocol === "https:"){

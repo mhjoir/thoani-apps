@@ -1,5 +1,5 @@
 /* دفتر البنزين: تشغيل بدون اتصال. غيّر رقم النسخة عند كل تحديث للملفات. */
-var CACHE = "fuel-log-v18", PRE = "fuel-log-";
+var CACHE = "fuel-log-v19", PRE = "fuel-log-";
 var SHELL = ["./", "index.html", "standalone.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 
 self.addEventListener("install", function(e){
@@ -16,14 +16,15 @@ self.addEventListener("fetch", function(e){
   var url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   /* الشبكة أولاً مع تجاوز ذاكرة المتصفح حتى تصل التحديثات فوراً، ثم النسخة المخزنة عند انقطاع الاتصال */
-  e.respondWith(
-    fetch(e.request.url, {cache:"no-cache", credentials:"same-origin"}).then(function(res){
-      if (res.ok){ var copy = res.clone(); caches.open(CACHE).then(function(c){ c.put(e.request, copy); }); }
-      return res;
-    }).catch(function(){
-      return caches.match(e.request).then(function(hit){ return hit || caches.match("index.html"); });
-    })
-  );
+  var nav = e.request.mode === "navigate", bare = !url.search;
+  function kept(){ return caches.match(e.request, {ignoreSearch:true, ignoreVary:true}).then(function(hit){ return hit || (nav ? caches.match("index.html", {ignoreVary:true}) : undefined); }); }
+  var net = fetch(e.request.url, {cache:"no-cache", credentials:"same-origin"}).then(function(res){
+    if (res.ok){ if (bare){ var copy = res.clone(); caches.open(CACHE).then(function(c){ return c.put(e.request, copy); }).catch(function(){}); } return res; }
+    return kept().then(function(hit){ return hit || res; });
+  }).catch(function(){ return kept().then(function(hit){ return hit || Response.error(); }); });
+  /* اتصال بطيء: بعد 5 ثوانٍ تُفتح النسخة المخزنة إن وُجدت بدل الانتظار */
+  var slow = new Promise(function(ok){ setTimeout(function(){ kept().then(function(hit){ if (hit) ok(hit); }).catch(function(){}); }, 5000); });
+  e.respondWith(Promise.race([net, slow]));
 });
 
 /* تنبيه العداد: الخادم يرسل إشعاراً بلا محتوى، والنص يُحدَّد هنا من الحالة المحفوظة على الجهاز.
